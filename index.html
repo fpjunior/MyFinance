@@ -1020,6 +1020,17 @@ function voiceStart(){
 function voiceStop(){try{vRec.stop()}catch(e){closeVoice()}}
 function voiceText(){var s=$("vIn").value.trim();if(!s)return;$("vIn").value="";closeVoice();voiceApply(s)}
 function closeVoice(){if(vRec){vRec.onend=null;try{vRec.abort()}catch(e){}vRec=null}$("voiceCard").style.display="none"}
+
+/* Solicita permissão do microfone proativamente ao abrir o app */
+function requestMicPermission(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+  var r=new SR();
+  r.lang="pt-BR";
+  r.onstart=function(){try{r.abort()}catch(e){}};
+  r.onerror=function(){};
+  try{r.start()}catch(e){}
+}
 /* Pagar conta fixa: debitar ou não do saldo */
 var fxpId=null;
 function fxPay(id){
@@ -1358,6 +1369,7 @@ function render(){
 }
 load().then(function(){
   fillCats();$("dt").value=ymd(new Date());render();setStatus();
+  requestMicPermission();
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
   return cloudBoot();
 });
