@@ -1000,30 +1000,65 @@ function voiceApply(s){
   var o=parseVoice(s);openForm(o.t);$("desc").value=o.d;$("val").value=o.v||"";fillCats();$("cat").value=o.c;$("dt").value=o.dt;
   $("formTitle").innerHTML='Confirmar lançamento<br><span class="mut" style="font-weight:400;font-size:12px">Ouvi: '+esc(s)+'</span>';
 }
+var isRecognizing=false;
+var vRec=null;
+
 function voiceStart(){
+  if(isRecognizing)return;
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=$("vMsg"),fin="";
   $("voiceCard").style.display="flex";$("vTxt").textContent="";
   if(!SR){setTimeout(function(){m.textContent+=" Use o campo abaixo: digite ou use o microfone do teclado."},0);m.textContent="Este navegador não oferece reconhecimento de voz. Abra o app no Safari ou no Chrome.";return}
-  // Encerra reconhecimento anterior completamente antes de iniciar um novo
+  // Encerra completamente qualquer reconhecimento anterior antes de criar um novo
   if(vRec){
     vRec.onend=null;vRec.onresult=null;vRec.onerror=null;vRec.onstart=null;
     try{vRec.stop()}catch(e){}
     try{vRec.abort()}catch(e){}
     vRec=null;
   }
-  // Delay para o navegador mobile liberar o microfone antes do próximo start()
-  setTimeout(function(){
-    var r=new SR();vRec=r;r.lang="pt-BR";r.interimResults=true;r.continuous=false;
-    r.onstart=function(){m.textContent="Ouvindo… fale agora"};
-    r.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;$("vTxt").textContent=t};
-    r.onerror=function(e){closeVoice();$("vIn").focus();setTimeout(function(){m.textContent+=" (código: "+e.error+"). Você pode digitar ou usar o microfone do teclado no campo abaixo."},0);m.textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"O microfone está bloqueado aqui. Libere o acesso ou abra o app direto no Safari/Chrome.":e.error==="no-speech"?"Não ouvi nada. Toque no microfone e tente de novo.":"Não foi possível usar o microfone ("+e.error+")."};
-    r.onend=function(){var t=fin;fin="";closeVoice();if(t.trim())voiceApply(t)};
-    try{r.start()}catch(e){closeVoice();m.textContent="Não foi possível iniciar o microfone."}
-  },400);
+  isRecognizing=true;
+  // Cria e configura a instância de forma previsível antes de iniciar
+  var r=new SR();vRec=r;r.lang="pt-BR";r.interimResults=true;r.continuous=false;
+  r.onstart=function(){m.textContent="Ouvindo… fale agora"};
+  r.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;$("vTxt").textContent=t};
+  r.onerror=function(e){
+    isRecognizing=false;
+    closeVoice();
+    $("vIn").focus();
+    setTimeout(function(){
+      m.textContent+=" (código: "+e.error+"). Você pode digitar ou usar o microfone do teclado no campo abaixo.";
+    },0);
+    m.textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"O microfone está bloqueado aqui. Libere o acesso ou abra o app direto no Safari/Chrome.":e.error==="no-speech"?"Não ouvi nada. Toque no microfone e tente de novo.":"Não foi possível usar o microfone ("+e.error+").";
+    // Aborta explicitamente no erro para garantir liberação do microfone
+    try{vRec.abort()}catch(e2){}
+    vRec=null;
+  };
+  r.onend=function(){
+    var t=fin;fin="";
+    isRecognizing=false;
+    closeVoice();
+    if(t.trim())voiceApply(t);
+  };
+  try{r.start()}catch(e){
+    isRecognizing=false;
+    closeVoice();
+    m.textContent="Não foi possível iniciar o microfone.";
+  }
 }
-function voiceStop(){try{if(vRec){vRec.onend=null;try{vRec.stop()}catch(e1){}try{vRec.abort()}catch(e2){}}vRec=null}catch(e){}closeVoice()}
-function voiceText(){var s=$("vIn").value.trim();if(!s)return;$("vIn").value="";closeVoice();voiceApply(s)}
-function closeVoice(){if(vRec){vRec.onend=null;vRec.onresult=null;vRec.onerror=null;vRec.onstart=null;try{vRec.abort()}catch(e){}}vRec=null;$("voiceCard").style.display="none"}
+function voiceStop(){
+  isRecognizing=false;
+  try{if(vRec){vRec.onend=null;try{vRec.stop()}catch(e1){}try{vRec.abort()}catch(e2){}}vRec=null}catch(e){}
+  closeVoice();
+}
+function voiceText(){
+  isRecognizing=false;
+  var s=$("vIn").value.trim();if(!s)return;$("vIn").value="";closeVoice();voiceApply(s);
+}
+function closeVoice(){
+  isRecognizing=false;
+  if(vRec){vRec.onend=null;vRec.onresult=null;vRec.onerror=null;vRec.onstart=null;try{vRec.abort()}catch(e){}}
+  vRec=null;
+  $("voiceCard").style.display="none";
+}
 /* Pagar conta fixa: debitar ou não do saldo */
 var fxpId=null;
 function fxPay(id){
