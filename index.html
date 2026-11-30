@@ -1004,16 +1004,22 @@ function voiceStart(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=$("vMsg"),fin="";
   $("voiceCard").style.display="flex";$("vTxt").textContent="";
   if(!SR){setTimeout(function(){m.textContent+=" Use o campo abaixo: digite ou use o microfone do teclado."},0);m.textContent="Este navegador não oferece reconhecimento de voz. Abra o app no Safari ou no Chrome.";return}
+  // Encerra reconhecimento anterior, se houver, para liberar o microfone
+  if(vRec){
+    vRec.onend=null;vRec.onresult=null;vRec.onerror=null;vRec.onstart=null;
+    try{vRec.abort()}catch(e){}
+    vRec=null;
+  }
   var r=new SR();vRec=r;r.lang="pt-BR";r.interimResults=true;r.continuous=false;
   r.onstart=function(){m.textContent="Ouvindo… fale agora"};
   r.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;$("vTxt").textContent=t};
   r.onerror=function(e){$("vIn").focus();setTimeout(function(){m.textContent+=" (código: "+e.error+"). Você pode digitar ou usar o microfone do teclado no campo abaixo."},0);m.textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"O microfone está bloqueado aqui. Libere o acesso ou abra o app direto no Safari/Chrome.":e.error==="no-speech"?"Não ouvi nada. Toque no microfone e tente de novo.":"Não foi possível usar o microfone ("+e.error+")."};
-  r.onend=function(){if(fin.trim()){var t=fin;fin="";closeVoice();voiceApply(t)}};
+  r.onend=function(){var t=fin;fin="";closeVoice();if(t.trim())voiceApply(t)};
   try{r.start()}catch(e){m.textContent="Não foi possível iniciar o microfone."}
 }
 function voiceStop(){try{vRec.stop()}catch(e){closeVoice()}}
 function voiceText(){var s=$("vIn").value.trim();if(!s)return;$("vIn").value="";closeVoice();voiceApply(s)}
-function closeVoice(){if(vRec){vRec.onend=null;try{vRec.abort()}catch(e){}}$("voiceCard").style.display="none"}
+function closeVoice(){if(vRec){vRec.onend=null;try{vRec.abort()}catch(e){}vRec=null}$("voiceCard").style.display="none"}
 /* Pagar conta fixa: debitar ou não do saldo */
 var fxpId=null;
 function fxPay(id){
