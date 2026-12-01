@@ -131,6 +131,30 @@ class Application {
   }
 
   /**
+   * Abre formulário de transação
+   */
+  openTransactionForm(type) {
+    txForm.open(type);
+  }
+
+  /**
+   * Inicia entrada por voz
+   */
+  startVoiceInput() {
+    console.log('🎤 Entrada por voz iniciada');
+    // TODO: Implementar voice input
+    alert('Função de voz em desenvolvimento');
+  }
+
+  /**
+   * Abre diálogo de backup
+   */
+  openBackup() {
+    console.log('🗄️ Abrindo backup');
+    alert('Função de backup em desenvolvimento');
+  }
+
+  /**
    * Navega entre views
    */
   goToView(viewName) {
