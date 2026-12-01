@@ -1,0 +1,358 @@
+/* Components - Reusable UI patterns */
+
+/* Segments (button groups) */
+.seg {
+  display: flex;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 10px;
+}
+
+.seg button {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--mut);
+  padding: 10px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.seg button.on {
+  background: var(--card);
+  color: var(--tx);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .15);
+}
+
+/* Chip buttons */
+.chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.chips button {
+  flex: 1;
+  min-width: fit-content;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--mut);
+  padding: 9px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chips button.on {
+  background: var(--ac);
+  color: var(--acx);
+  border-color: var(--ac);
+}
+
+/* Field layouts */
+.fld {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 0 13px;
+  margin-bottom: 10px;
+}
+
+.fld span {
+  color: var(--mut);
+  font-size: 16px;
+  flex: none;
+}
+
+.fld input {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  margin: 0;
+  padding: 13px 0;
+  text-align: right;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Collapsible sections */
+.hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hd .t {
+  font-size: 16px;
+  font-weight: 700;
+  flex: 1;
+  min-width: 0;
+}
+
+.chev {
+  color: var(--mut);
+  font-size: 20px;
+  padding: 0 4px;
+  transition: transform .2s;
+  flex: none;
+}
+
+.closed .chev {
+  transform: rotate(-90deg);
+}
+
+.fb {
+  margin-top: 12px;
+}
+
+.closed .fb {
+  display: none;
+}
+
+/* Icons (generic) */
+.ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--ac);
+}
+
+/* Bar progress */
+.bar {
+  height: 8px;
+  background: var(--bg);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 5px 0 12px;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--ac);
+  border-radius: 6px;
+  transition: width .9s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Badges */
+.bd {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  flex: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.bd.in {
+  background: var(--in);
+}
+
+.bd.out {
+  background: var(--out);
+}
+
+.bd.D {
+  background: #64748b;
+}
+
+/* Circular badge */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  margin-right: 4px;
+}
+
+/* Checkbox */
+.ck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 15px;
+}
+
+.ck input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ac);
+}
+
+/* Pay button (special) */
+.pay {
+  border: 0;
+  background: var(--ac);
+  color: var(--acx);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Category card */
+.cat {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+/* Collapsible block */
+.cb {
+  border: 1px solid var(--bd);
+  border-radius: 16px;
+  background: var(--card);
+  margin-bottom: 10px;
+  padding: 0 14px;
+}
+
+.cbh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cbh b {
+  font-size: 15px;
+  flex: 1;
+}
+
+.chev2 {
+  color: var(--mut);
+  transition: transform .2s;
+  font-size: 16px;
+  flex: none;
+}
+
+.cr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--bd);
+}
+
+.cr:first-child {
+  border-top: 0;
+}
+
+.cr .d {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.cr .d b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr .d span {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.cr .v {
+  font-size: 14px;
+  font-weight: 600;
+  flex: none;
+}
+
+/* Grid layouts */
+.at {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 6px 8px;
+  font-size: 14px;
+  margin-top: 12px;
+}
+
+.at > *:not(:nth-child(3n+1)) {
+  text-align: right;
+}
+
+.at.p4 {
+  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  font-size: 13px;
+}
+
+.at.p4 > *:nth-child(4n+1) {
+  text-align: left;
+}
+
+.at.p4 > *:not(:nth-child(4n+1)) {
+  text-align: right;
+}
+
+/* Keyframes */
+@keyframes pl {
+  0% {
+    box-shadow: 0 0 0 0 rgba(224, 25, 79, .45);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgba(224, 25, 79, 0);
+  }
+}
+
+.pulse {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--ac);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px auto 4px;
+  animation: pl 1.3s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
