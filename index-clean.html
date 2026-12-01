@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minhas Finanças</title>
+<meta name="description" content="Controle financeiro pessoal e acerto mensal do casal">
+<meta name="theme-color" content="#e0194f">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--tx:#1b1f2a;--mut:#6b7280;--bd:#e5e7eb;--in:#16a34a;--out:#dc2626;--ac:#e0194f;--acx:#fff;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--card:#1a1d27;--tx:#eef0f6;--mut:#9aa1b2;--bd:#2a2f3d;--in:#4ade80;--out:#f87171;--ac:#818cf8;--acx:#0f1117;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1117;--card:#1a1d27;--tx:#eef0f6;--mut:#9aa1b2;--bd:#2a2f3d;--in:#4ade80;--out:#f87171;--ac:#818cf8;--acx:#0f1117;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:560px;margin-inline:auto;padding:16px}
+h1{font-size:20px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+.bal{font-size:32px;font-weight:700;margin:2px 0 12px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.mut{color:var(--mut);font-size:13px}
+.in{color:var(--in);font-weight:600}.out{color:var(--out);font-weight:600}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:10px;border-radius:9px;font-size:15px;font-weight:600}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+input,select{width:100%;padding:13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font-size:16px;margin-bottom:10px}
+.add{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:var(--acx);font-size:16px;font-weight:700}
+.tx{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd)}
+.tx:last-child{border:0}
+.tx .d{flex:1;min-width:0}.tx .d b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{border:0;background:none;color:var(--mut);font-size:20px;padding:6px 10px}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:5px 0 12px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:6px}
+.cat{display:flex;justify-content:space-between;font-size:14px}
+.ghost{width:100%;padding:12px;border:1px dashed var(--bd);border-radius:12px;background:none;color:var(--mut);font-size:15px}
+h2{font-size:16px;margin:0 0 10px}
+.newc{display:flex;gap:8px}.newc input{margin-bottom:10px}.newc .add{width:auto;padding:0 18px;margin-bottom:10px}
+.hd{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;color:var(--tx);padding:0;text-align:left;font:inherit;cursor:pointer}
+.hd .t{font-size:16px;font-weight:700}.chev{color:var(--mut);font-size:20px;padding:0 4px;transition:transform .2s}
+.fb{margin-top:12px}.closed .fb{display:none}.closed .chev{transform:rotate(-90deg)}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);padding:0 13px;margin-bottom:10px}
+.fld span{color:var(--mut);font-size:16px}
+.top{position:relative;display:flex;align-items:center;justify-content:space-between}
+.mb{border:0;background:none;color:var(--tx);font-size:26px;line-height:1;padding:6px 12px;margin:0 -12px 8px 0}
+.menu{position:absolute;right:0;top:40px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20;overflow:hidden}
+.menu button{display:block;width:100%;border:0;background:none;color:var(--tx);padding:14px 18px;font-size:15px;text-align:left;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);color:var(--tx);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.mh{display:flex;justify-content:space-between;align-items:center}.mh .t{font-size:16px;font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}.kpi div{background:var(--bg);border-radius:12px;padding:10px 6px;text-align:center}.kpi b{display:block;font-size:15px}.kpi span{font-size:11px;color:var(--mut)}
+.sh{font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 8px}
+.dn{display:flex;align-items:center;gap:14px}.dn svg{width:150px;height:150px;flex:none}.dl{font-size:8px;fill:var(--mut)}.dv{font-size:11px;font-weight:700;fill:var(--tx)}
+.seg{transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
+.lg{flex:1;min-width:0;font-size:13px}.lg div{display:flex;align-items:center;gap:8px;padding:4px 0}.lg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg em{font-style:normal;color:var(--mut)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;margin-right:4px}
+.bar i{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.mc{display:flex;gap:8px;height:150px}.mcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.mbars{display:flex;gap:3px;align-items:flex-end;justify-content:center;width:100%;height:calc(100% - 22px)}
+.mbars i{width:38%;max-width:20px;height:0;border-radius:5px 5px 0 0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.bi{background:var(--in)}.bo{background:var(--out)}
+.mcol span{font-size:12px;color:var(--mut);height:22px;line-height:22px;text-transform:capitalize}
+.lgd{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--mut);margin-top:6px}
+.chips{display:flex;gap:8px;margin-bottom:8px}.chips button{flex:1;border:1px solid var(--bd);background:var(--bg);color:var(--mut);padding:9px;border-radius:10px;font-size:14px;font-weight:600}.chips button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+input[type=search]{-webkit-appearance:none;appearance:none}#qc{margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.seg,.bar i,.mbars i{transition:none}}
+.fld input{width:auto;flex:1;min-width:0;border:0;background:none;margin:0;padding:13px 0;text-align:right;-webkit-appearance:none;appearance:none;font-family:inherit}
+.fld input::-webkit-date-and-time-value{text-align:right}
+textarea{width:100%;padding:13px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font-size:13px;font-family:ui-monospace,Menlo,monospace;margin-bottom:10px;resize:vertical}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ac:#ff4d82;--acx:#fff}}:root[data-theme="dark"]{--ac:#ff4d82;--acx:#fff}
+body{padding:0 0 96px}
+.hero{background:linear-gradient(180deg,#f21f5d 0%,#c8062f 100%);color:#fff;padding:18px 16px 64px;border-radius:0 0 28px 28px}
+.hero h1{margin:4px 0 12px;font-size:22px}.hero .mb{color:#fff}
+.pill{background:rgba(0,0,0,.18);border-radius:999px;padding:14px 18px;font-size:15px;cursor:pointer}
+.hero+.card{margin:-44px 16px 14px;border:0;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:18px}
+.balr{display:flex;align-items:center;gap:10px;margin:4px 0 12px}.balr .bal{margin:0}.eye{border:0;background:none;font-size:20px;color:var(--ac)}
+.lnk{color:#2563eb;font-weight:700;font-size:15px;cursor:pointer}
+.hid #bal,.hid #tin,.hid #tout{filter:blur(9px)}
+.acts{display:flex;gap:12px;margin:0 16px 8px}.acts button{flex:1;display:flex;align-items:center;gap:10px;background:var(--card);border:0;border-radius:18px;padding:18px;font-size:17px;font-weight:700;color:var(--tx);box-shadow:0 3px 12px rgba(0,0,0,.1)}.acts b{color:var(--ac);font-size:24px}
+.h3{font-size:20px;font-weight:700;margin:26px 16px 12px}
+.qa{display:flex;gap:14px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}.qa::-webkit-scrollbar{display:none}
+.qa button{flex:none;width:80px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qa i{font-style:normal;width:72px;height:72px;border-radius:22px;background:var(--card);box-shadow:0 3px 12px rgba(0,0,0,.1);display:flex;align-items:center;justify-content:center;font-size:28px}
+.card.rc{margin:0 16px 14px;border:0;box-shadow:0 3px 14px rgba(0,0,0,.08);border-radius:20px}
+.tabp{padding:16px}.tabp .card{border:0;box-shadow:0 3px 14px rgba(0,0,0,.08);border-radius:20px}
+.hd .chev{display:none}.hd{pointer-events:none}.closed .fb{display:block!important}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;background:var(--card);display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.1);z-index:10}
+.nav button{flex:1;border:0;background:none;color:var(--mut);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px}
+.nav i{font-style:normal;font-size:20px;width:48px;height:34px;border-radius:14px;display:flex;align-items:center;justify-content:center}.nav .on{color:var(--tx)}.nav .on i{background:linear-gradient(135deg,#f21f5d,#a5148f)}
+.ic{width:36px;height:36px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.chips.w{flex-wrap:wrap}.chips.w button{flex:1 1 28%}.ck{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.ck input{width:20px;height:20px;margin:0;accent-color:var(--ac)}
+.pay{border:0;background:var(--ac);color:var(--acx);border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px}
+.card.gc{border-left:6px solid var(--ac)}.gch{display:flex;gap:8px}.gch button{flex:1;border:2px solid var(--ac);background:none;color:var(--ac);border-radius:999px;padding:9px 4px;font-size:14px;font-weight:700}.gch button.on{background:var(--ac);color:var(--acx)}
+.gt{font-size:26px;font-weight:800;margin:2px 0 8px}.gr{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--bd);cursor:pointer}.gr .gn{flex:1;min-width:0}.gr .gn b{display:block;font-size:15px}.gr .gn span{color:var(--mut);font-size:17px;font-weight:600}.gr em{font-style:normal;font-weight:700;font-size:15px}.gr s{text-decoration:none;color:#3b5bdb;font-size:24px;line-height:1}
+#lock{display:none;position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#f21f5d,#a5148f);color:#fff;align-items:center;justify-content:center;padding:24px}
+.locked #lock{display:flex}html.locked,html.locked body{overflow:hidden}
+.lkb{width:100%;max-width:360px;text-align:center}.lkb h2{margin:8px 0 4px}.lkb input{background:#fff;color:#1b1f2a;text-align:center}
+.lkgo{width:100%;padding:14px;border:0;border-radius:12px;background:#fff;color:#c8062f;font-size:16px;font-weight:700}
+.lkbio{width:100%;margin-top:10px;padding:13px;border:2px solid #fff;border-radius:12px;background:none;color:#fff;font-size:15px;font-weight:700}
+#lkM{margin-top:12px;font-size:14px;min-height:20px}
+/* Visual minimalista */
+.qa{gap:6px;padding-top:2px}.qa button{width:64px;font-size:12px;font-weight:500;gap:6px}
+.qa i{width:46px;height:46px;border-radius:15px;box-shadow:none;border:1px solid var(--bd);color:var(--ac);font-size:0}
+.qa i svg,.nav i svg{width:21px;height:21px}
+.nav{box-shadow:none;border-top:1px solid var(--bd)}.nav button{font-size:11px;font-weight:500;gap:2px}
+.nav i{width:44px;height:28px;border-radius:14px;font-size:0}
+.nav .on{color:var(--ac)}.nav .on i{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.acts button{padding:13px 16px;font-size:15px;box-shadow:none;border:1px solid var(--bd);border-radius:16px}.acts b{font-size:19px}
+.card.rc,.tabp .card{box-shadow:none;border:1px solid var(--bd)}
+.ic{width:32px;height:32px;border-radius:10px;color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent);font-size:14px}.ic svg{width:17px;height:17px}
+.h3{font-size:17px;margin:22px 16px 10px}.gt{font-size:22px}.gr{padding:11px 0}.eye{padding:0 4px;display:flex}
+.full{position:fixed;inset:0;background:var(--bg);color:var(--tx);z-index:40;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}.full>*{max-width:560px;margin-inline:auto}
+.fh{display:flex;align-items:center;margin-bottom:6px}.fh .t{font-size:18px;font-weight:700}.mn{display:flex;align-items:center;justify-content:space-between;margin:6px auto 14px}.mn button{border:1px solid var(--bd);background:var(--card);color:var(--tx);width:40px;height:36px;border-radius:12px;font-size:20px}.mn b{font-size:16px;text-transform:capitalize}
+.at{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px 8px;font-size:14px;margin-top:12px}.at>*:not(:nth-child(3n+1)){text-align:right}
+.at.p4{grid-template-columns:1.3fr 1fr 1fr 1fr;font-size:13px}.at.p4>*:nth-child(4n+1){text-align:left}.at.p4>*:not(:nth-child(4n+1)){text-align:right}
+.ah{display:flex;align-items:center;gap:10px;margin:20px auto 4px}.ah b{flex:1;font-size:15px}
+.pr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}.pr .v{font-weight:600}.pr .d span{font-size:12px}
+.ow{display:flex;gap:6px;flex-wrap:wrap}.ow button{border:1px solid var(--bd);background:none;color:var(--mut);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}.ow button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.modal.up{z-index:50}
+.ibar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 4px}
+.cb{border:1px solid var(--bd);border-radius:16px;background:var(--card);margin-bottom:10px;padding:0 14px}
+.cbh{display:flex;align-items:center;gap:10px;width:100%;padding:14px 0;border:0;background:none;color:var(--tx);text-align:left;font:inherit}.cbh b{font-size:15px}.cbh .chev2{color:var(--mut);transition:transform .2s}
+.cr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd)}.cr .d{flex:1;min-width:0;cursor:pointer}
+.cr .d b{display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr .d span{font-size:11px}.cr .v{font-size:14px;font-weight:600}
+.bd{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex:none;border:0}.bd.F{background:var(--ac)}.bd.C{background:#2563eb}.bd.D{background:#64748b}
+.acts .mic{flex:none;flex-basis:54px;width:54px;padding:0;justify-content:center;color:var(--ac)}
+.pulse{width:64px;height:64px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;margin:16px auto 4px;animation:pl 1.3s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(224,25,79,.45)}100%{box-shadow:0 0 0 22px rgba(224,25,79,0)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+#tab-home .h3{display:flex!important;align-items:center!important;justify-content:flex-start!important;cursor:pointer}
+.chev3{margin-left:auto;color:var(--mut);font-size:16px;transition:transform .2s}
+#tab-home .h3 .lnk{margin-left:auto;margin-right:12px;font-weight:600}#tab-home .h3 .lnk+.chev3{margin-left:0}
+.hd{pointer-events:auto;cursor:pointer}.hd .chev{display:inline-block}.closed .fb{display:none!important}
+.hd .lnk{margin-left:auto;margin-right:12px;font-weight:600}.card.rc .qa{margin:0 -16px;padding:4px 16px 8px}
+.ins{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--bd);font-size:14px;line-height:1.4}.ins:first-of-type{border-top:0}.ins i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--out)}.ins.t i{background:var(--ac)}
+.chw{margin:0 auto 12px;max-width:560px}.cyr{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;font-size:13px}.cyr b{color:var(--mut)}
+.chs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.chs::-webkit-scrollbar{display:none}
+.cbr{flex:none;width:50px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--mut);cursor:pointer;padding:0;font:inherit}
+.cbr .col{width:30px;height:110px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:8px;background:var(--bg);overflow:hidden}.cbr .col i{display:block;width:100%}
+.cbr .vl{font-size:10px;height:14px}.cbr .ml{font-size:12px;font-weight:600;text-transform:capitalize}.cbr.on .ml{color:var(--ac)}.cbr.on .col{outline:2px solid var(--ac)}
+.acmn{gap:6px}.acmn b.mpill{flex:1;text-align:center;border:2px solid var(--ac);border-radius:999px;padding:8px 10px;font-size:14px;color:var(--ac)}
+.mn button.gpill{width:auto;height:auto;border:2px solid var(--ac);background:none;color:var(--ac);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin-left:2px}.mn button.gpill[aria-pressed="true"]{background:var(--ac);color:var(--acx)}
+.chw{border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:10px 0 8px;margin:0 auto 14px}
+.nbar{flex:none;width:44px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--mut);cursor:pointer;padding:0;font:inherit}
+.nbar .nc{width:44px;height:120px;display:flex;align-items:flex-end}.nbar .nc i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:var(--ac);opacity:.3;transition:opacity .2s}.nbar.on .nc i{opacity:1}
+.nbar .nv{font-size:11px;font-weight:700;color:var(--ac);height:14px}.nbar .nl{font-size:11px;font-weight:600;letter-spacing:.2px;white-space:nowrap}.nbar.on .nl{color:var(--tx)}
+.acmn{justify-content:flex-start;gap:4px;margin:2px auto 10px}
+.mn.acmn button:not(.gpill){width:30px;height:30px;border-radius:10px;font-size:18px;padding:0}
+.acmn b.mpill{flex:none;padding:4px 12px;font-size:13px;border-width:1.5px}
+.mn button.gpill{margin-left:auto;padding:5px 11px;font-size:13px;border-width:1.5px}
+.chs{gap:3px}.nbar{width:32px;gap:3px}.nbar .nc{width:26px;height:56px}.nbar .nc i{border-radius:5px 5px 2px 2px}
+.nbar .nv{font-size:9px;height:11px}.nbar .nl{font-size:9px;letter-spacing:0}.chw{padding:5px 0 3px;margin-bottom:10px}
+/* Extrato no estilo da referência */
+#listCard.xl{background:none;border:0;box-shadow:none;padding:0}#listCard.xl>.hd{display:none}#listCard.xl.closed .fb{display:block!important}#listCard.xl .fb{margin-top:0}
+#tab-list{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.xh{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}.xt{font-size:30px;font-weight:500;margin:0;letter-spacing:-.3px}
+.xb{display:flex;gap:10px}.xb button{width:44px;height:44px;border-radius:50%;border:0;background:color-mix(in srgb,var(--tx) 6%,transparent);color:var(--ac);display:flex;align-items:center;justify-content:center}
+.xtray{display:flex;overflow-x:auto;background:color-mix(in srgb,var(--tx) 5%,transparent);border-radius:999px;scrollbar-width:none;margin-bottom:8px}.xtray::-webkit-scrollbar{display:none}
+.xtray button{flex:none;border:0;background:none;color:var(--ac);font:500 14px "DM Sans",system-ui,sans-serif;height:46px;padding:0 22px;border-radius:999px;white-space:nowrap}.xtray button.on{background:var(--ac);color:var(--acx)}
+#listCard.nosrch #srch{display:none!important}#srch .chips,#srch .lnk{display:none}
+.xd{font-size:16px;font-weight:500;margin:34px 0 4px}.xm{font-size:12.5px;color:var(--mut);margin:14px 0 10px}.xm b{font-weight:600}.xm.n{border-top:1px solid var(--bd);padding-top:16px;margin-top:16px}
+.xr{display:flex;align-items:center;gap:14px;cursor:pointer}.xi{width:32px;height:32px;border-radius:8px;background:color-mix(in srgb,var(--tx) 7%,transparent);color:var(--tx);display:flex;align-items:center;justify-content:center;flex:none}.xi.in{background:color-mix(in srgb,var(--in) 14%,transparent);color:var(--in)}.xi svg{width:18px;height:18px}
+.xn{flex:1;min-width:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xa{font-size:16px;white-space:nowrap}.xa.in{color:var(--in)}
+#demoBar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:70;background:#111;color:#fff;border-radius:999px;padding:4px 5px 4px 12px;font-size:11px;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.35);white-space:nowrap}
+#demoBar button{border:0;background:var(--ac);color:#fff;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="lock">
+  <div class="lkb">
+    <div style="font-size:44px">💰</div>
+    <h2>Minhas Finanças</h2>
+    <div id="lkU" style="margin-bottom:16px;color:rgba(255,255,255,.85)"></div>
+    <input id="lkP" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="lkgo">Entrar</button>
+    <button class="lkbio" id="lkBio" style="display:none">Entrar com Face ID / biometria</button>
+    <div id="lkM"></div>
+  </div>
+</div>
+
+<div id="tab-home">
+  <div class="hero">
+    <div class="top">
+      <h1>Olá! 👋</h1>
+      <button class="mb" id="mb" aria-label="Menu" aria-expanded="false">⋮</button>
+      <div class="menu" id="menu" style="display:none">
+        <button>🔒 Segurança</button>
+        <button id="mDemo">🎭 Modo apresentação</button>
+        <button>📄 Relatórios em PDF</button>
+        <button>🗄️ Dados e backup</button>
+      </div>
+    </div>
+    <div class="pill">🔍 Pesquisar transações</div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>Saldo</b>
+      <a class="lnk">Ver extrato</a>
+    </div>
+    <div class="balr">
+      <span class="bal" id="bal">R$ 0,00</span>
+      <button class="eye" aria-label="Ocultar saldo">👁</button>
+    </div>
+    <div class="row">
+      <div><div class="mut">Entradas</div><div class="in" id="tin">R$ 0,00</div></div>
+      <div><div class="mut">Saídas</div><div class="out" id="tout">R$ 0,00</div></div>
+    </div>
+  </div>
+
+  <div class="acts">
+    <button><b>＋</b>Receita</button>
+    <button><b>−</b>Despesa</button>
+    <button class="mic" aria-label="Lançar por voz"></button>
+  </div>
+
+  <div class="h3">Acesso rápido</div>
+  <div class="qa">
+    <button><i>🧾</i>Extrato</button>
+    <button><i>📊</i>Estatísticas</button>
+    <button><i>🏷️</i>Categorias</button>
+    <button><i>📄</i>Relatório</button>
+    <button><i id="icAc"></i>Acerto</button>
+    <button><i id="icAn"></i>Análise</button>
+    <button><i id="icOr"></i>Orçamentos</button>
+    <button><i>🗄️</i>Backup</button>
+  </div>
+
+  <div class="h3" style="display:flex;justify-content:space-between;align-items:baseline">
+    Contas fixas
+    <a class="lnk" style="font-size:14px">Gerenciar</a>
+  </div>
+  <div class="card rc">
+    <div id="fxHome"></div>
+  </div>
+
+  <div class="h3">Gastos por categoria</div>
+  <div class="card rc gc">
+    <div class="gch" id="gch"></div>
+    <div class="mut" id="gtl" style="margin-top:16px"></div>
+    <div class="gt" id="gtv"></div>
+    <div id="gcl"></div>
+  </div>
+
+  <div class="h3">Orçamentos<a class="lnk" style="font-size:14px">Abrir</a></div>
+  <div class="card rc">
+    <div id="orHome"></div>
+  </div>
+
+  <div class="h3">Últimas transações</div>
+  <div class="card rc">
+    <div id="recent"></div>
+  </div>
+</div>
+
+<div class="modal" id="formCard" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="formTitle">Nova transação</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="fb">
+      <div class="seg">
+        <button id="bOut" class="on">Despesa</button>
+        <button id="bIn">Receita</button>
+      </div>
+      <input id="desc" placeholder="Descrição (ex.: Mercado)" maxlength="40">
+      <input id="val" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor (R$)">
+      <label class="fld"><span>Data</span><input id="dt" type="date"></label>
+      <select id="cat"></select>
+      <div class="newc" id="newc" style="display:none">
+        <input id="ncn" placeholder="Nome da nova categoria" maxlength="24">
+        <button class="add">Salvar</button>
+      </div>
+      <button class="add" id="addBtn">Adicionar</button>
+      <button class="ghost" id="cancelBtn" style="display:none;margin-top:8px">Cancelar edição</button>
+      <button class="ghost" id="delBtn" style="display:none;margin-top:8px;color:var(--out)">Excluir lançamento</button>
+    </div>
+  </div>
+</div>
+
+<div class="tabp" id="tab-stats" style="display:none">
+  <div class="card" id="catCard" style="display:none">
+    <button class="hd" aria-expanded="true">
+      <span class="t">Estatísticas</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="fb">
+      <div style="text-align:right;margin:-4px 0 8px">
+        <a class="lnk" style="font-size:14px;margin-right:14px">Análise do mês</a>
+        <a class="lnk" style="font-size:14px">Relatório em PDF</a>
+      </div>
+      <div id="kpi"></div>
+      <div class="sh">Despesas por categoria</div>
+      <div id="donut"></div>
+      <div id="cats" style="margin-top:12px"></div>
+      <div class="sh">Receitas x despesas por mês</div>
+      <div id="months"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tabp" id="tab-list" style="display:none">
+  <div class="card" id="listCard">
+    <button class="hd" aria-expanded="true">
+      <span class="t">Histórico</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="fb">
+      <div id="srch">
+        <input id="q" type="search" placeholder="Pesquisar (descrição, categoria, valor, data)" autocomplete="off">
+        <div class="chips">
+          <button class="on" data-f="all">Todas</button>
+          <button data-f="out">Despesas</button>
+          <button data-f="in">Receitas</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span class="mut" id="qc"></span>
+          <a class="lnk" style="font-size:14px">Salvar PDF</a>
+        </div>
+      </div>
+      <div id="list"></div>
+      <button class="ghost" id="demo" style="display:none">Carregar dados de exemplo</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="repCard" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t">Salvar em PDF</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="seg" style="margin-top:12px">
+      <button id="rExt" class="on">Extrato</button>
+      <button id="rPan">Panorama</button>
+    </div>
+    <div class="mut" style="margin:0 0 6px">Período</div>
+    <div class="chips w" id="rper">
+      <button data-p="m0">Este mês</button>
+      <button data-p="m1">Mês passado</button>
+      <button data-p="m3">3 meses</button>
+      <button data-p="all">Tudo</button>
+      <button data-p="c">Outro</button>
+    </div>
+    <div id="rcust" style="display:none">
+      <label class="fld"><span>De</span><input id="rd1" type="date"></label>
+      <label class="fld"><span>Até</span><input id="rd2" type="date"></label>
+    </div>
+    <div id="rExtOpts">
+      <select id="rtype">
+        <option value="all">Receitas e despesas</option>
+        <option value="in">Só receitas</option>
+        <option value="out">Só despesas</option>
+      </select>
+      <select id="rcat"></select>
+    </div>
+    <div id="rPanOpts" style="display:none">
+      <label class="ck"><input type="checkbox" id="oCh" checked> Gráficos de entradas e saídas</label>
+      <label class="ck"><input type="checkbox" id="oCt" checked> Detalhe por categoria</label>
+      <label class="ck"><input type="checkbox" id="oLs"> Lista de transações</label>
+    </div>
+    <div class="mut" id="rsum" style="margin:8px 0 12px"></div>
+    <button class="add">Gerar PDF</button>
+    <div class="mut" id="rmsg" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="modal" id="fxCard" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="fxTitle">Contas fixas</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="mut" style="margin:6px 0 12px">Despesas que se repetem todo mês. Elas aparecem no Início para você marcar como pagas.</div>
+    <input id="fxd" placeholder="Nome (ex.: Aluguel)" maxlength="40">
+    <div class="row">
+      <input id="fxv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor (R$)">
+      <input id="fxday" type="number" inputmode="numeric" min="1" max="31" placeholder="Dia do vencimento">
+    </div>
+    <div class="row">
+      <input id="fxn" type="number" inputmode="numeric" min="1" max="600" placeholder="Total de parcelas">
+      <input id="fxk" type="number" inputmode="numeric" min="0" placeholder="Parcelas já pagas">
+    </div>
+    <div class="mut" style="margin:-4px 0 10px;font-size:12px">Deixe as parcelas em branco para contas fixas sem fim.</div>
+    <select id="fxc"></select>
+    <div class="newc" id="fxnc" style="display:none">
+      <input id="fxnn" placeholder="Nome da nova categoria" maxlength="24">
+      <button class="add">Salvar</button>
+    </div>
+    <button class="add" id="fxBtn">Adicionar conta fixa</button>
+    <div class="sh" id="fxTot"></div>
+    <div id="fxList"></div>
+  </div>
+</div>
+
+<div class="modal" id="secCard" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t">Segurança</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div id="secBody"></div>
+    <div class="mut" id="secM" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="full" id="acCard" style="display:none">
+  <div class="fh">
+    <button class="x" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button>
+    <span class="t">Acerto do mês</span>
+    <a class="lnk" style="font-size:14px;margin-left:auto">Pessoas</a>
+  </div>
+  <div class="mn acmn">
+    <button aria-label="Mês anterior">‹</button>
+    <b id="acMon" class="mpill"></b>
+    <button aria-label="Próximo mês">›</button>
+    <button class="gpill" id="acGB" aria-pressed="false">Gráfico</button>
+  </div>
+  <div id="acChart" class="chw" style="display:none"></div>
+  <div id="acBody"></div>
+</div>
+
+<div class="modal up" id="ppF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t">Pessoas envolvidas no acerto</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="mut" style="margin:6px 0 12px">Informe quem divide as despesas (de 2 a 8 pessoas). Os cartões são considerados pagos pela primeira pessoa da lista.</div>
+    <div id="ppList"></div>
+    <button class="ghost" style="margin-bottom:10px">+ Adicionar pessoa</button>
+    <button class="add">Salvar</button>
+    <div class="mut out" id="ppM" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="modal up" id="acpF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="apT">Nova compra</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="chips" id="apc" style="margin:12px 0 10px">
+      <button data-c="Bradesco">Bradesco</button>
+      <button data-c="Santander">Santander</button>
+      <button data-c="Nubank">Nubank</button>
+    </div>
+    <input id="apd" placeholder="Descrição (ex.: Mercado)" maxlength="40">
+    <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)">
+    <div class="row">
+      <input id="apn" type="number" inputmode="numeric" min="1" max="60" placeholder="Parcelas (total)">
+      <input id="aps" type="number" inputmode="numeric" min="1" placeholder="Parcela atual">
+    </div>
+    <div class="mut" style="margin:-4px 0 10px;font-size:12px">À vista: deixe as parcelas em branco. Parcelada: lance uma vez e o app repete nos meses seguintes.</div>
+    <div class="chips w" id="apo" style="margin-bottom:12px"></div>
+    <button class="add">Salvar compra</button>
+    <button class="ghost" id="apDel" style="display:none;margin-top:8px;color:var(--out)">Excluir compra</button>
+    <div class="mut out" id="apM" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="modal up" id="acbF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="abT">Nova conta de casa</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <input id="abd" placeholder="Nome (ex.: Aluguel, Água, Luz)" maxlength="40" style="margin-top:12px">
+    <input id="abv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor mensal padrão (R$)">
+    <input id="abo" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor só deste mês (opcional)">
+    <select id="abs">
+      <option value="eq">Dividir igualmente entre todos</option>
+      <option value="x">Proporção personalizada (%)</option>
+    </select>
+    <div id="abx" style="display:none"></div>
+    <div class="mut" style="margin:0 0 6px">Quem paga a conta</div>
+    <div class="chips w" id="abw" style="margin-bottom:12px"></div>
+    <div class="mut out" id="abM" style="margin-bottom:8px"></div>
+    <button class="add">Salvar conta</button>
+    <button class="ghost" id="abDel" style="display:none;margin-top:8px;color:var(--out)">Excluir conta</button>
+  </div>
+</div>
+
+<div class="full" id="impCard" style="display:none;z-index:60">
+  <div class="fh">
+    <button class="x" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button>
+    <span class="t">Revisar fatura</span>
+  </div>
+  <div id="impBody"></div>
+</div>
+
+<div class="modal up" id="voiceCard" style="display:none">
+  <div class="sheet" style="text-align:center">
+    <div class="mh">
+      <span class="t">Lançar por voz</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="pulse"></div>
+    <div id="vTxt" style="min-height:44px;font-size:18px;margin:12px 0"></div>
+    <div class="mut" id="vMsg"></div>
+    <div class="mut" style="margin-top:10px;font-size:12px">Ex.: "gastei 45 reais no mercado" ou "recebi 1.200 de salário ontem"</div>
+    <div class="mut" style="margin:14px 0 6px;font-size:12px">Se o microfone não funcionar, digite ou use o microfone do teclado do celular:</div>
+    <input id="vIn" placeholder="Ex.: gastei 45 reais no mercado" autocomplete="off">
+    <div class="row">
+      <button class="ghost">Terminar</button>
+      <button class="add">Lançar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal up" id="fxpF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t">Pagar conta fixa</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div id="fxpD" style="margin:10px 0 12px;font-weight:600"></div>
+    <label class="ck"><input type="checkbox" id="fxpC" checked> Descontar do saldo em tela</label>
+    <div class="mut" style="margin:0 0 14px;font-size:12px">Desmarque se essa conta não deve sair do saldo que você acompanha aqui. O pagamento continua no Extrato e nas estatísticas.</div>
+    <button class="add">Confirmar pagamento</button>
+  </div>
+</div>
+
+<div class="full" id="anCard" style="display:none">
+  <div class="fh">
+    <button class="x" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button>
+    <span class="t">Análise do mês</span>
+  </div>
+  <div class="mn">
+    <button aria-label="Mês anterior">‹</button>
+    <b id="anMon"></b>
+    <button aria-label="Próximo mês">›</button>
+  </div>
+  <div id="anBody"></div>
+</div>
+
+<div class="full" id="orCard" style="display:none">
+  <div class="fh">
+    <button class="x" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button>
+    <span class="t" id="orT" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Orçamentos</span>
+    <span id="orAct"></span>
+  </div>
+  <div id="orBody"></div>
+</div>
+
+<div class="modal up" id="orbF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="orbT">Novo orçamento</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <input id="obn" placeholder="Nome (ex.: Viagem para a Bahia, Reforma da cozinha)" maxlength="50" style="margin-top:12px">
+    <div class="chips" id="obt" style="margin-bottom:10px">
+      <button data-t="viagem">Viagem</button>
+      <button data-t="reforma">Reforma</button>
+      <button data-t="outro">Outro</button>
+    </div>
+    <input id="obl" inputmode="decimal" placeholder="Limite total em R$ (opcional)">
+    <input id="obr" inputmode="decimal" placeholder="Reserva para imprevistos, % (opcional)">
+    <button class="add">Salvar orçamento</button>
+    <div class="mut out" id="orbM" style="margin-top:8px"></div>
+    <button class="ghost" id="obDel" style="display:none;margin-top:8px;color:var(--out)">Excluir orçamento</button>
+  </div>
+</div>
+
+<div class="modal up" id="oiF" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t" id="oiT">Novo item</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <input id="oid" placeholder="Item (ex.: Passagem aérea, Cimento)" maxlength="50" style="margin-top:12px">
+    <input id="oig" list="oigl" placeholder="Grupo (ex.: Hospedagem, Materiais)" maxlength="30">
+    <datalist id="oigl"></datalist>
+    <div class="row">
+      <input id="oiq" inputmode="decimal" placeholder="Quantidade (1)">
+      <input id="oiu" inputmode="decimal" placeholder="Valor unitário (R$)">
+    </div>
+    <input id="oir" inputmode="decimal" placeholder="Valor real pago (opcional)">
+    <label class="ck"><input type="checkbox" id="oip"> Já foi pago</label>
+    <label class="ck" id="oixW" style="display:none"><input type="checkbox" id="oix"> Lançar no Extrato como despesa</label>
+    <select id="oic" style="display:none"></select>
+    <button class="add">Salvar item</button>
+    <div class="mut out" id="oiM" style="margin-top:8px"></div>
+    <button class="ghost" id="oiDel" style="display:none;margin-top:8px;color:var(--out)">Excluir item</button>
+  </div>
+</div>
+
+<div id="demoBar" style="display:none">
+  <span>Modo apresentação · dados fictícios</span>
+  <button>Sair</button>
+</div>
+
+<nav class="nav">
+  <button class="on" data-t="home"><i>🏠</i>Início</button>
+  <button data-t="list"><i>🧾</i>Extrato</button>
+  <button data-t="stats"><i>📊</i>Estatísticas</button>
+  <button><i>🗄️</i>Backup</button>
+</nav>
+
+<div class="modal" id="backCard" style="display:none">
+  <div class="sheet">
+    <div class="mh">
+      <span class="t">Banco de dados e backup</span>
+      <button class="x" aria-label="Fechar">×</button>
+    </div>
+    <div class="fb">
+      <div class="mut" id="dbs" style="margin-bottom:12px"></div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="add">Baixar backup</button>
+        <label class="ghost" style="display:block;text-align:center;cursor:pointer">
+          Restaurar arquivo
+          <input type="file" accept=".json,application/json" style="display:none">
+        </label>
+      </div>
+      <div class="mut" style="margin:0 0 6px">Ou use texto (copiar e colar):</div>
+      <textarea id="bk" rows="4" placeholder="Ao exportar, o backup aparece aqui. Para restaurar, cole um backup e toque em Importar."></textarea>
+      <div class="row">
+        <button class="ghost">Copiar texto</button>
+        <button class="ghost">Importar texto</button>
+      </div>
+      <div class="mut" id="bkm" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
