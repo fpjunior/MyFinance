@@ -61,9 +61,17 @@ class TransactionFormComponent extends UIComponent {
   constructor() {
     super('formCard');
     this.onSubmit = null;
+    this.currentType = 'out';
+  }
+
+  open(type = 'out') {
+    this.currentType = type;
+    const title = type === 'in' ? 'Adicionar Receita' : 'Adicionar Despesa';
+    super.open({ title, type });
   }
 
   template(data = {}) {
+    const type = data.type || this.currentType || 'out';
     return `
       <div class="sheet">
         <div class="mh">
@@ -72,8 +80,8 @@ class TransactionFormComponent extends UIComponent {
         </div>
         <div class="fb">
           <div class="seg">
-            <button class="on" id="txTypeOut">Despesa</button>
-            <button id="txTypeIn">Receita</button>
+            <button class="${type === 'out' ? 'on' : ''}" id="txTypeOut" onclick="document.getElementById('txTypeIn').classList.remove('on');this.classList.add('on');txForm.currentType='out'">Despesa</button>
+            <button class="${type === 'in' ? 'on' : ''}" id="txTypeIn" onclick="document.getElementById('txTypeOut').classList.remove('on');this.classList.add('on');txForm.currentType='in'">Receita</button>
           </div>
           <input id="txDesc" placeholder="Descrição" maxlength="40">
           <input id="txVal" type="number" inputmode="decimal" step="0.01" placeholder="Valor (R$)">
@@ -86,23 +94,22 @@ class TransactionFormComponent extends UIComponent {
   }
 
   attach() {
-    const descEl = document.getElementById('txDesc');
-    const valEl = document.getElementById('txVal');
-    const dateEl = document.getElementById('txDate');
     const catEl = document.getElementById('txCat');
 
     // Preenche categorias
-    const type = document.querySelector('.seg button.on')?.textContent || 'Despesa';
-    const catType = type === 'Receita' ? 'in' : 'out';
+    const catType = this.currentType;
     const categories = state.state.categories[catType] || [];
     catEl.innerHTML = categories.map(c => `<option>${c}</option>`).join('');
 
     // Define data padrão
-    dateEl.valueAsDate = new Date();
+    const dateEl = document.getElementById('txDate');
+    if (dateEl) {
+      dateEl.valueAsDate = new Date();
+    }
   }
 
   submit() {
-    const type = document.getElementById('txTypeOut').className === 'on' ? 'out' : 'in';
+    const type = this.currentType;
     const description = document.getElementById('txDesc').value;
     const value = document.getElementById('txVal').value;
     const category = document.getElementById('txCat').value;

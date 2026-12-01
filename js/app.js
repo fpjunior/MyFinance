@@ -155,6 +155,39 @@ class Application {
   }
 
   /**
+   * Fecha diálogo de backup
+   */
+  closeBackup() {
+    console.log('Fechando backup');
+  }
+
+  /**
+   * Gera relatório
+   */
+  generateReport(format) {
+    console.log(`📄 Gerando relatório em ${format}`);
+    alert(`Relatório em ${format} em desenvolvimento`);
+  }
+
+  /**
+   * Mostra modo apresentação
+   */
+  showDemo() {
+    console.log('🎭 Modo apresentação');
+    alert('Modo apresentação em desenvolvimento');
+  }
+
+  /**
+   * Alterna visibilidade do saldo
+   */
+  toggleBalance() {
+    const bal = document.getElementById('bal');
+    if (bal) {
+      bal.style.opacity = bal.style.opacity === '0.5' ? '1' : '0.5';
+    }
+  }
+
+  /**
    * Navega entre views
    */
   goToView(viewName) {
