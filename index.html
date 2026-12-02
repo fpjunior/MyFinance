@@ -279,12 +279,15 @@ body{padding:0 0 96px}
   <div class="mut" style="margin:6px 0 12px">Informe quem divide as despesas (de 2 a 8 pessoas). Os cartões são considerados pagos pela primeira pessoa da lista.</div>
   <div id="ppList"></div>
   <button class="ghost" style="margin-bottom:10px" onclick="ppAdd()">+ Adicionar pessoa</button>
+  <div class="sh">Cartões de crédito</div>
+  <div id="cdList"></div>
+  <button class="ghost" style="margin-bottom:10px" onclick="cdAdd()">+ Adicionar cartão</button>
   <button class="add" onclick="ppSave()">Salvar</button>
   <div class="mut out" id="ppM" style="margin-top:8px"></div>
 </div></div>
 <div class="modal up" id="acpF" style="display:none" onclick="if(event.target===this)closeAcp()"><div class="sheet">
   <div class="mh"><span class="t" id="apT">Nova compra</span><button class="x" onclick="closeAcp()" aria-label="Fechar">×</button></div>
-  <div class="chips" id="apc" style="margin:12px 0 10px"><button data-c="Bradesco" onclick="acPick('c','Bradesco')">Bradesco</button><button data-c="Santander" onclick="acPick('c','Santander')">Santander</button><button data-c="Nubank" onclick="acPick('c','Nubank')">Nubank</button></div>
+  <div class="chips w" id="apc" style="margin:12px 0 10px"></div>
   <input id="apd" placeholder="Descrição (ex.: Mercado)" maxlength="40">
   <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)">
   <div class="row"><input id="apn" type="number" inputmode="numeric" min="1" max="60" placeholder="Parcelas (total)"><input id="aps" type="number" inputmode="numeric" min="1" placeholder="Parcela atual"></div>
@@ -415,6 +418,7 @@ function mergeIn(t,c){
   if(c&&Array.isArray(c.fx)){var hv={};fxs().forEach(function(f){hv[f.id]=1});c.fx.forEach(function(f){if(!hv[f.id])fxs().push(Object.assign({},f))})}
   if(c)["acp","acb","orc"].forEach(function(k){if(Array.isArray(c[k])){var h2={};(cust[k]=cust[k]||[]).forEach(function(z){h2[z.id]=1});c[k].forEach(function(z){if(!h2[z.id])cust[k].push(Object.assign({},z))})}})
   mergePeople(c&&c.pp);
+  if(c&&Array.isArray(c.cards)&&c.cards.length&&!cust.cards)cust.cards=c.cards.filter(function(x){return typeof x==="string"&&x});
 }
 function cloudSave(){
   if(!CL)return;
@@ -427,8 +431,8 @@ function cloudSave(){
     if(lastSaved[k]!==s)ops.push(function(){return CL.doc(k).set({tx:JSON.parse(JSON.stringify(g[k]))})});
   });
   Object.keys(lastSaved).forEach(function(k){if(!g[k])ops.push(function(){return CL.doc(k).delete()})});
-  var cs=JSON.stringify({out:cust.out,in:cust.in,fx:fxs(),acp:cust.acp||[],acb:cust.acb||[],orc:cust.orc||[],pp:cust.pp||[]});
-  if(cs!==lastCats)ops.push(function(){return CL.doc("cats").set({out:cust.out.slice(),in:cust.in.slice(),fx:JSON.parse(JSON.stringify(fxs())),acp:JSON.parse(JSON.stringify(cust.acp||[])),acb:JSON.parse(JSON.stringify(cust.acb||[])),orc:JSON.parse(JSON.stringify(cust.orc||[])),pp:JSON.parse(JSON.stringify(cust.pp||[]))})});
+  var cs=JSON.stringify({out:cust.out,in:cust.in,fx:fxs(),acp:cust.acp||[],acb:cust.acb||[],orc:cust.orc||[],pp:cust.pp||[],cards:cust.cards||[]});
+  if(cs!==lastCats)ops.push(function(){return CL.doc("cats").set({out:cust.out.slice(),in:cust.in.slice(),fx:JSON.parse(JSON.stringify(fxs())),acp:JSON.parse(JSON.stringify(cust.acp||[])),acb:JSON.parse(JSON.stringify(cust.acb||[])),orc:JSON.parse(JSON.stringify(cust.orc||[])),pp:JSON.parse(JSON.stringify(cust.pp||[])),cards:(cust.cards||[]).slice()})});
   ops.reduce(function(p,f){return p.then(f)},Promise.resolve())
     .then(function(){lastSaved=snap;lastCats=cs;cerr=false},function(){cerr=true})
     .then(function(){cbusy=false;setStatus();if(cdirty){cdirty=false;cloudSave()}});
@@ -439,7 +443,7 @@ function cloudBoot(){
     if(!CL){setStatus();return}
     return cloudLoad().then(function(r){
       mergeIn(r.tx,r.cats);
-      lastCats=okCats(r.cats)?JSON.stringify({out:(r.cats.out||[]).slice(),in:(r.cats.in||[]).slice(),fx:r.cats.fx||[],acp:r.cats.acp||[],acb:r.cats.acb||[],orc:r.cats.orc||[],pp:r.cats.pp||[]}):"";
+      lastCats=okCats(r.cats)?JSON.stringify({out:(r.cats.out||[]).slice(),in:(r.cats.in||[]).slice(),fx:r.cats.fx||[],acp:r.cats.acp||[],acb:r.cats.acb||[],orc:r.cats.orc||[],pp:r.cats.pp||[],cards:r.cats.cards||[]}):"";
       save();fillCats();render();setStatus();
     }).catch(function(){CL=null;cfail=true;setStatus()});
   });
@@ -513,6 +517,7 @@ function impData(){
     if(o.cats&&Array.isArray(o.cats.fx)){var hv={};fxs().forEach(function(f){hv[f.id]=1});o.cats.fx.forEach(function(f){if(f&&f.id&&typeof f.d==="string"&&typeof f.v==="number"&&f.day>=1&&f.day<=31&&!hv[f.id])fxs().push(f)})}
     if(o.cats)["acp","acb","orc"].forEach(function(k){if(Array.isArray(o.cats[k])){var h2={};(cust[k]=cust[k]||[]).forEach(function(z){h2[z.id]=1});o.cats[k].forEach(function(z){if(z&&z.id&&!h2[z.id])cust[k].push(z)})}});
     if(o.cats)mergePeople(o.cats.pp);
+    if(o.cats&&Array.isArray(o.cats.cards)&&o.cats.cards.length&&!cust.cards)cust.cards=o.cats.cards.filter(function(x){return typeof x==="string"&&x});
     save();fillCats();render();$("bkm").textContent=add+" transação(ões) nova(s) importada(s).";
   }catch(e){$("bkm").textContent="Backup inválido. Confira o texto colado."}
 }
@@ -787,6 +792,18 @@ document.querySelectorAll("#menu button").forEach(function(b){b.textContent=b.te
 (function(){var e=document.querySelector(".eye"),p=document.querySelector(".pill");if(e)e.innerHTML=sv(SP.eye,20);if(p)p.innerHTML='<span style="display:inline-flex;align-items:center;gap:8px">'+sv(SP.search,16)+'Pesquisar transações</span>'})();
 /* Acerto mensal do casal */
 var CARDS=["Bradesco","Santander","Nubank"],acM=curM(),acE=null,acBE=null,acAsk=null,cpSel="Bradesco",coSel="D",cbSel="F";
+function cards(){return Array.isArray(cust.cards)&&cust.cards.length?cust.cards:CARDS}
+function acPickC(i){cpSel=cards()[i];acSel()}
+function ownerMemo(d,card){
+  var k=d.toLowerCase().trim().replace(/\s+/g," "),b=null,bs=0;
+  acp().forEach(function(p){if(p.d.toLowerCase().trim().replace(/\s+/g," ")!==k)return;var s=(p.c===card?1e15:0)+p.id;if(!b||s>bs){b=p;bs=s}});
+  return b?ownerKey(b):null;
+}
+var cdEdit=[];
+function cdRender(){$("cdList").innerHTML=cdEdit.map(function(c,i){return'<div class="newc"><input value="'+esc(c.n)+'" placeholder="Nome do cartão '+(i+1)+'" maxlength="20" oninput="cdSet('+i+',this.value)">'+(cdEdit.length>1?'<button class="x" onclick="cdDel('+i+')" aria-label="Remover cartão">×</button>':'')+'</div>'}).join("")}
+function cdSet(i,v){cdEdit[i].n=v}
+function cdDel(i){cdEdit.splice(i,1);cdRender()}
+function cdAdd(){if(cdEdit.length>=8){$("ppM").textContent="O limite é de 8 cartões.";return}cdEdit.push({o:null,n:""});cdRender()}
 SP.users='<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0110 0v1M16 5a3 3 0 010 6M21 20v-1a5 5 0 00-3-4.6"/>';$("icAc").innerHTML=sv(SP.users);
 /* Pessoas envolvidas no acerto (ids "F" e "C" preservam lançamentos antigos) */
 var DEF_PP=[{id:"F",n:"Fernando"},{id:"C",n:"Cibele"}],PCOL=["var(--ac)","#2563eb","#16a34a","#f59e0b","#8b5cf6","#0891b2","#db2777","#64748b"],ppEdit=[];
@@ -820,7 +837,7 @@ function billText(b){
   return Object.keys(sh).map(function(i){return personName(i)+" "+Math.round(sh[i]*10)/10+"%"}).join(" / ");
 }
 function perPerson(map){return people().map(function(p){return esc(p.n)+" "+fmt.format(map[p.id]||0)}).join(" · ")}
-function openPeople(){ppEdit=people().map(function(p){return{id:p.id,n:p.n}});$("ppM").textContent="";ppRender();$("ppF").style.display="flex"}
+function openPeople(){ppEdit=people().map(function(p){return{id:p.id,n:p.n}});cdEdit=cards().map(function(c){return{o:c,n:c}});$("ppM").textContent="";ppRender();cdRender();$("ppF").style.display="flex"}
 function closePeople(){$("ppF").style.display="none"}
 function ppRender(){
   $("ppList").innerHTML=ppEdit.map(function(p,i){return'<div class="newc"><input value="'+esc(p.n)+'" placeholder="Nome da pessoa '+(i+1)+'" maxlength="30" oninput="ppSet('+i+',this.value)">'+(ppEdit.length>2?'<button class="x" onclick="ppDel('+i+')" aria-label="Remover pessoa">×</button>':'')+'</div>'}).join("");
@@ -840,6 +857,19 @@ function ppSave(){
     if(seen[n.toLowerCase()]){$("ppM").textContent="Há nomes repetidos: "+n+".";return}
     seen[n.toLowerCase()]=1;L.push({id:ppEdit[i].id,n:n});
   }
+  var NC=[],sn={};
+  for(var j=0;j<cdEdit.length;j++){
+    var cn=cdEdit[j].n.replace(/['"\\<>&]/g,"").trim().replace(/\s+/g," ");
+    if(!cn){$("ppM").textContent="Preencha o nome de todos os cartões.";return}
+    if(sn[cn.toLowerCase()]){$("ppM").textContent="Há cartões repetidos: "+cn+".";return}
+    sn[cn.toLowerCase()]=1;NC.push({o:cdEdit[j].o,n:cn});
+  }
+  var kept={};NC.forEach(function(x){if(x.o)kept[x.o]=1});
+  var lost=cards().filter(function(c){return!kept[c]&&acp().some(function(p){return p.c===c})});
+  if(lost.length){$("ppM").textContent="O cartão "+lost[0]+" tem compras lançadas e não pode ser removido.";return}
+  var ren={};NC.forEach(function(x){if(x.o)ren[x.o]=x.n});
+  acp().forEach(function(p){if(ren[p.c])p.c=ren[p.c]});
+  cust.cards=NC.map(function(x){return x.n});cpSel=cards()[0];
   cust.pp=L;acFl="all";save();closePeople();
   if($("acCard").style.display==="block")renderAc();
 }
@@ -893,13 +923,14 @@ function acChips(attr,key,extra){
   return people().map(function(p){return'<button '+attr+'="'+p.id+'" onclick="acPick(\''+key+'\',\''+p.id+'\')">'+esc(p.n)+'</button>'}).join("")+(extra||"");
 }
 function acSel(){
+  $("apc").innerHTML=cards().map(function(c,i){return'<button data-c="'+esc(c)+'" onclick="acPickC('+i+')">'+esc(c)+'</button>'}).join("");
   $("apo").innerHTML=acChips("data-o","o",'<button data-o="D" onclick="acPick(\'o\',\'D\')">Dividido</button>');
   $("abw").innerHTML=acChips("data-w","w");
   [["apc","data-c",cpSel],["apo","data-o",coSel],["abw","data-w",cbSel]].forEach(function(a){document.querySelectorAll("#"+a[0]+" button").forEach(function(b){b.className=b.getAttribute(a[1])===a[2]?"on":""})});
 }
 function openAcp(c,id){
   acE=id||null;var p=id?acp().filter(function(x){return x.id===id})[0]:null;
-  cpSel=p?p.c:(c||"Bradesco");coSel=p?ownerKey(p):"D";
+  cpSel=p?p.c:(c||cards()[0]);coSel=p?ownerKey(p):"D";
   $("apd").value=p?p.d:"";$("apv").value=p?p.v:"";$("apn").value=p&&p.n>1?p.n:"";$("aps").value=p&&p.n>1?(p.s||1)+mDiff(p.m,acM):"";
   acDupOk=false;$("apM").textContent="";$("apT").textContent=p?"Editar compra":"Nova compra";acSel();$("acpF").style.display="flex";
 }
@@ -1010,32 +1041,33 @@ function impEdit(i){var p=imp.ed;if(p>=0&&imp.items[p]&&imp.items[p].isNew&&!imp
 function impEdSave(i){var x=imp.items[i],d=$("ied").value.trim(),v=parseFloat($("iev").value),n=parseInt($("ien").value,10)||1,k=parseInt($("iek").value,10)||1;if(!d){$("ied").focus();return}if(!(v>0)){$("iev").focus();return}if(n<2){n=1;k=1}else if(k>n)k=n;x.d=d;x.v=v;x.n=n;x.k=k;x.isNew=false;imp.ed=-1;imp.okDup=false;imp.warn="";impDups();impRender()}
 function impDel(i){imp.items.splice(i,1);imp.ed=-1;impDups();impRender()}
 function impAdd(){imp.items.push({d:"",v:0,dt:acM+"-01",k:1,n:1,o:people()[0].id,inc:true,isNew:true});imp.ed=imp.items.length-1;impRender()}
-function impDups(){impRep();imp.items.forEach(function(it){if(acp().some(function(p){var d=mDiff(p.m,acM);return p.c===imp.card&&d>=0&&d<=(p.n||1)-(p.s||1)&&Math.abs(p.v-it.v)<.005&&p.d.toLowerCase()===it.d.toLowerCase()})){it.dup=true;it.inc=false}else it.dup=false})}
+function impDups(){impRep();imp.items.forEach(function(it){if(!it.manual){var r=ownerMemo(it.d,imp.card);if(r){it.o=r;it.mem=true}else it.mem=false}if(acp().some(function(p){var d=mDiff(p.m,acM);return p.c===imp.card&&d>=0&&d<=(p.n||1)-(p.s||1)&&Math.abs(p.v-it.v)<.005&&p.d.toLowerCase()===it.d.toLowerCase()})){it.dup=true;it.inc=false}else it.dup=false})}
 function impFile(inp){
   var f=inp.files&&inp.files[0];if(!f)return;var msg=$("imMsg"),nm=f.name.toLowerCase(),rd=new FileReader(),re=0;
   msg.textContent="Lendo a fatura…";
   var fin=function(raw){inp.value="";if(!raw||!raw.length){msg.textContent="Não encontrei compras nesse arquivo. Tente CSV ou OFX, ou lance manualmente.";return}msg.textContent="";
     var b=impBuild(raw);if(!b.items.length){msg.textContent="Encontrei só pagamentos e créditos, nenhuma compra.";return}
-    imp={card:/nubank|nu[_-]/.test(nm)?"Nubank":/santander/.test(nm)?"Santander":/bradesco/.test(nm)?"Bradesco":cpSel,items:b.items,sk:b.sk};impDups();impRender();$("impCard").style.display="block"};
+    imp={card:cards().filter(function(c){return nm.indexOf(c.toLowerCase())>=0})[0]||(cards().indexOf(cpSel)>=0?cpSel:cards()[0]),items:b.items,sk:b.sk};impDups();impRender();$("impCard").style.display="block"};
   rd.onerror=function(){msg.textContent="Não foi possível ler o arquivo."};
   if(/\.pdf$/.test(nm)||f.type==="application/pdf"){rd.onload=function(){fromPdf(rd.result).then(fin,function(){inp.value="";msg.textContent="Não consegui ler o PDF aqui. Exporte a fatura em CSV ou OFX no app do banco."})};rd.readAsArrayBuffer(f)}
   else{rd.onload=function(){var t=String(rd.result);if(t.indexOf("\ufffd")>=0&&!re){re=1;rd.readAsText(f,"windows-1252");return}try{fin(t.trim().charAt(0)==="<"||/OFXHEADER/i.test(t.slice(0,200))?fromXml(t):fromCsv(t))}catch(e){fin(null)}};rd.readAsText(f)}
 }
 function impRender(){
   var I=imp,T=0,S=0,c=0,O=impOwners();I.items.forEach(function(x){T+=x.v;if(x.inc&&x.v>0&&x.d){S+=x.v;c++}});
-  var h='<div class="chips" style="margin:6px auto 10px">'+CARDS.map(function(k){return'<button class="'+(I.card===k?"on":"")+'" onclick="impCard(\''+k+'\')">'+k+'</button>'}).join("")+'</div><div class="mut" style="text-align:center;margin-bottom:10px">Fatura de '+mLabel(acM)+' · '+I.items.length+' compras · '+fmt.format(T)+(I.sk?' · '+I.sk+' ignoradas (pagamentos/créditos)':'')+'</div>';
+  var h='<div class="chips" style="margin:6px auto 10px">'+cards().map(function(k,i){return'<button class="'+(I.card===k?"on":"")+'" onclick="impCard('+i+')">'+esc(k)+'</button>'}).join("")+'</div><div class="mut" style="text-align:center;margin-bottom:10px">Fatura de '+mLabel(acM)+' · '+I.items.length+' compras · '+fmt.format(T)+(I.sk?' · '+I.sk+' ignoradas (pagamentos/créditos)':'')+'</div>';
   var nd=I.items.filter(function(x){return x.dup}).length,nr=I.items.filter(function(x){return x.rep}).length;
+  h+='<div class="card" style="padding:12px;margin-bottom:10px;font-size:13px"><b>'+(I.items.length-nd)+' nova(s)</b> · '+nd+' já lançada(s) em meses anteriores (desmarcadas). O dono é lembrado de compras anteriores iguais; confira e confirme.</div>';
   h+=nd||nr?'<div class="card" style="border-color:var(--out);padding:12px;margin-bottom:10px;font-size:13px">⚠ '+(nd?nd+' possível(is) duplicada(s) já lançada(s) (deixei desmarcada)':'')+(nd&&nr?' · ':'')+(nr?nr+' repetida(s) nesta fatura':'')+'</div>':'';
   h+='<div class="mut" style="margin-bottom:6px;font-size:13px">Marcar todas como</div><div class="ow" style="margin-bottom:8px">'+O.map(function(o){return'<button onclick="impAll(\''+o+'\')">'+esc(ownLabel(o))+'</button>'}).join("")+'</div>';
-  h+=I.items.map(function(x,i){if(I.ed===i)return impEditRow(x,i);return'<div class="pr" style="opacity:'+(x.inc?1:.5)+'"><div class="d" onclick="impTog('+i+')" style="cursor:pointer"><b>'+(x.inc?'☑ ':'☐ ')+esc(x.d)+'</b><span class="mut">'+x.dt.slice(8)+'/'+x.dt.slice(5,7)+(x.n>1?' · Parcela '+x.k+'/'+x.n:'')+(x.dup?' · <b class="out">⚠ possível duplicada</b>':'')+(x.rep?' · <b class="out">⚠ repetida nesta fatura</b>':'')+'</span></div><span class="v">'+fmt.format(x.v)+'</span><div class="ow">'+O.map(function(o){return'<button class="'+(x.o===o?"on":"")+'" onclick="impOwn('+i+',\''+o+'\')">'+esc(ownLabel(o))+'</button>'}).join("")+'</div><div><button class="x" onclick="impEdit('+i+')" aria-label="Editar">✎</button><button class="x" onclick="impDel('+i+')" aria-label="Remover">×</button></div></div>'}).join("");
+  h+=I.items.map(function(x,i){if(I.ed===i)return impEditRow(x,i);return'<div class="pr" style="opacity:'+(x.inc?1:.5)+'"><div class="d" onclick="impTog('+i+')" style="cursor:pointer"><b>'+(x.inc?'☑ ':'☐ ')+esc(x.d)+'</b><span class="mut">'+x.dt.slice(8)+'/'+x.dt.slice(5,7)+(x.n>1?' · Parcela '+x.k+'/'+x.n:'')+(x.dup?' · <b class="out">JÁ LANÇADA</b>':' · <b class="in">NOVA</b>'+(x.mem?' · dono lembrado':''))+(x.rep?' · <b class="out">⚠ repetida nesta fatura</b>':'')+'</span></div><span class="v">'+fmt.format(x.v)+'</span><div class="ow">'+O.map(function(o){return'<button class="'+(x.o===o?"on":"")+'" onclick="impOwn('+i+',\''+o+'\')">'+esc(ownLabel(o))+'</button>'}).join("")+'</div><div><button class="x" onclick="impEdit('+i+')" aria-label="Editar">✎</button><button class="x" onclick="impDel('+i+')" aria-label="Remover">×</button></div></div>'}).join("");
   h+='<button class="ghost" style="margin-top:10px" onclick="impAdd()">+ Adicionar compra que faltou</button>';
   h+='<div class="ibar">'+(I.warn?'<div class="mut out" style="margin-bottom:8px;font-size:13px">'+I.warn+'</div>':'')+'<button class="add" onclick="impSave()"'+(c?'':' disabled')+'>Adicionar '+c+' compra'+(c===1?'':'s')+' ('+fmt.format(S)+')</button></div>';
   $("impBody").innerHTML=h;
 }
-function impCard(k){imp.card=k;impDups();impRender()}
+function impCard(i){imp.card=cards()[i];impDups();impRender()}
 function impTog(i){imp.items[i].inc=!imp.items[i].inc;imp.okDup=false;imp.warn="";impRender()}
-function impOwn(i,o){imp.items[i].o=o;impRender()}
-function impAll(o){imp.items.forEach(function(x){x.o=o});impRender()}
+function impOwn(i,o){imp.items[i].o=o;imp.items[i].manual=true;impRender()}
+function impAll(o){imp.items.forEach(function(x){x.o=o;x.manual=true});impRender()}
 function closeImp(){$("impCard").style.display="none"}
 function impSave(){
   var n=0;var dn=imp.items.filter(function(x){return x.inc&&x.dup}).length;if(dn&&!imp.okDup){imp.okDup=true;imp.warn="⚠ "+dn+" compra(s) marcada(s) parece(m) já lançada(s). Toque em Adicionar de novo para confirmar.";impRender();return}
@@ -1089,7 +1121,7 @@ function renderAc(){
   var r=acCalc(),h=acHead(r);
   h+='<div class="row" style="margin:12px 0 4px"><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar fatura<input type="file" accept=".pdf,.csv,.xml,.ofx,.txt,application/pdf,text/csv,text/xml" onchange="impFile(this)" style="display:none"></label><button class="ghost" onclick="acCopy()">Copiar resumo</button></div><div class="mut" id="imMsg" style="text-align:center"></div><div class="mut" id="acMsg" style="text-align:center"></div>';
   h+='<div class="ah"><b>Cartões</b><span class="mut" style="font-size:12px">'+acLegend()+'</span></div>';
-  CARDS.forEach(function(c){h+=acCardBlock(c,r)});
+  cards().forEach(function(c){h+=acCardBlock(c,r)});
   $("acBody").innerHTML=h+acHouseBlock(r);
 }
 /* Lançamento por voz (reconhecimento de fala do navegador) */
