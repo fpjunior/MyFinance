@@ -179,7 +179,7 @@ body{padding:0 0 96px}
 <input id="lkP" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')lkEnter()"><button class="lkgo" onclick="lkEnter()">Entrar</button>
 <button class="lkbio" id="lkBio" onclick="lkBio()" style="display:none">Entrar com Face ID / biometria</button><div id="lkM"></div></div></div>
 <div id="tab-home"><div class="hero"><div class="top"><h1>Olá! 👋</h1><button class="mb" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false">⋮</button>
-<div class="menu" id="menu" style="display:none"><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button><button onclick="acExport()">📤 Exportar acerto</button><button onclick="$('acFile').click()">📥 Importar acerto</button></div></div>
+<div class="menu" id="menu" style="display:none"><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button></div></div>
 <input type="file" id="acFile" accept=".json,application/json" onchange="acImport(this)" style="display:none">
 <div id="toast" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:80;max-width:92%;background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)"></div>
 <div class="pill" onclick="go('list');document.getElementById('q').focus()">🔍 Pesquisar transações</div></div>
@@ -271,7 +271,7 @@ body{padding:0 0 96px}
   <div id="secBody"></div><div class="mut" id="secM" style="margin-top:10px"></div>
 </div></div>
 <div class="full" id="acCard" style="display:none">
-  <div class="fh"><button class="x" onclick="closeAc()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Acerto do mês</span><a class="lnk" style="font-size:14px;margin-left:auto" onclick="openPeople()">Pessoas e cartões</a></div>
+  <div class="fh"><button class="x" onclick="closeAc()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Acerto do mês</span><a class="lnk" style="font-size:14px;margin-left:auto" onclick="openPeople()">Pessoas e cartões</a><div style="position:relative" id="acMenuW"><button class="mb" style="color:var(--tx);margin:0 -12px 0 4px" onclick="acMenuT()" aria-label="Mais opções" aria-expanded="false" id="acMb">⋮</button><div class="menu" id="acMenu" style="display:none;top:40px"><button onclick="acMenuT(false);acExport()">📤 Exportar acerto</button><button onclick="acMenuT(false);$('acFile').click()">📥 Importar acerto</button></div></div></div>
   <div class="mn acmn"><button onclick="acMove(-1)" aria-label="Mês anterior">‹</button><b id="acMon" class="mpill"></b><button onclick="acMove(1)" aria-label="Próximo mês">›</button><button class="gpill" id="acGB" onclick="acChartTog()" aria-pressed="false">Gráfico</button></div>
   <div id="acChart" class="chw" style="display:none"></div>
   <div id="acBody"></div>
@@ -885,7 +885,9 @@ function mAdd(m,k){var a=m.split("-"),d=new Date(+a[0],+a[1]-1+k,1);return d.get
 function mDiff(a,b){var x=a.split("-"),y=b.split("-");return(+y[0]-+x[0])*12+(+y[1]-+x[1])}
 function mLabel(m){var a=m.split("-");return new Date(+a[0],+a[1]-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}
 function openAc(){acM=curM();acAsk=null;renderAc();$("acCard").style.display="block"}
-function closeAc(){$("acCard").style.display="none"}
+function closeAc(){acMenuT(false);$("acCard").style.display="none"}
+function acMenuT(o){var m=$("acMenu"),s=o===undefined?m.style.display==="none":o;m.style.display=s?"block":"none";$("acMb").setAttribute("aria-expanded",s?"true":"false")}
+document.addEventListener("click",function(e){if(!e.target.closest("#acMenuW"))acMenuT(false)});
 function acMove(k){acM=mAdd(acM,k);acAsk=null;renderAc()}
 function acCalc(){
   var L=people(),cd={},hs={},paid={},cards={},P=[],B=[],bal={},tot={},payer=L[0].id;
