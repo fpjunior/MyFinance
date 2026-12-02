@@ -291,11 +291,11 @@ body{padding:0 0 96px}
   <div class="mh"><span class="t" id="apT">Nova compra</span><button class="x" onclick="closeAcp()" aria-label="Fechar">×</button></div>
   <div class="chips w" id="apc" style="margin:12px 0 10px"></div>
   <input id="apd" placeholder="Descrição (ex.: Mercado)" maxlength="40">
-  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)">
+  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)" oninput="apRest()">
   <div class="row"><input id="apn" type="number" inputmode="numeric" min="1" max="60" placeholder="Parcelas (total)"><input id="aps" type="number" inputmode="numeric" min="1" placeholder="Parcela atual"></div>
   <div class="mut" style="margin:-4px 0 10px;font-size:12px">À vista: deixe as parcelas em branco. Parcelada: lance uma vez e o app repete nos meses seguintes.</div>
   <div class="chips w" id="apo" style="margin-bottom:12px"></div>
-  <div id="apSp" style="display:none"><select id="apSm" onchange="apSplitUi()"><option value="eq">Dividir meio a meio</option><option value="x">Outra divisão (%)</option></select><div id="apSx" style="display:none"></div></div>
+  <div id="apSp" style="display:none"><select id="apSm" onchange="apSplitUi()"><option value="eq">Dividir meio a meio</option><option value="x">Outra divisão (valores em R$)</option></select><div id="apSx" style="display:none"></div></div>
   <button class="add" onclick="acpSave()">Salvar compra</button>
   <button class="ghost" id="apDel" style="display:none;margin-top:8px;color:var(--out)" onclick="acpDel()">Excluir compra</button>
   <div class="mut out" id="apM" style="margin-top:8px"></div>
@@ -829,6 +829,7 @@ function mergePeople(list){
 }
 function equalSplit(v){var l=people(),o={};l.forEach(function(p){o[p.id]=v/l.length});return o}
 function purchaseShares(p){if(hasPerson(p.o)){var o={};o[p.o]=p.v;return o}if(p.sh)return billShares({sh:p.sh},p.v);return equalSplit(p.v)}
+function purchaseText(p){var s=purchaseShares(p);return people().filter(function(x){return(s[x.id]||0)>0}).map(function(x){return x.n+" "+fmt.format(s[x.id])}).join(" / ")}
 function isCustom(p){return!hasPerson(p.o)&&!!p.sh&&!isEqualSplit(billShares({sh:p.sh},100))}
 function billShares(b,v){
   var raw=b.sh||(b.fp!=null?{F:b.fp,C:100-b.fp}:null),o={},sum=0;
@@ -973,17 +974,25 @@ function apSplitUi(sh){
   var w=$("apSp"),d=coSel==="D";w.style.display=d?"block":"none";if(!d)return;
   var x=$("apSx"),on=$("apSm").value==="x";x.style.display=on?"block":"none";
   if(!on){x.innerHTML="";return}
-  var L=people(),had=!!$("apq_"+L[0].id),eq=Math.round(10000/L.length)/100;
-  x.innerHTML=L.map(function(p){
-    var el=$("apq_"+p.id),v=sh?Math.round((sh[p.id]||0)*100)/100:(had&&el?el.value:eq);
-    return'<label class="fld"><span>% '+esc(p.n)+'</span><input id="apq_'+p.id+'" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="0" value="'+v+'"></label>';
-  }).join("");
+  var L=people(),had=!!$("apq_"+L[0].id),tv=parseFloat($("apv").value)||0,eq=L.map(function(){return Math.floor(tv/L.length*100)/100});
+  eq[0]=Math.round((tv-eq.slice(1).reduce(function(a,b){return a+b},0))*100)/100;
+  x.innerHTML=L.map(function(p,i){
+    var el=$("apq_"+p.id),v=sh?Math.round((sh[p.id]||0)*100)/100:(had&&el?el.value:eq[i]);
+    return'<label class="fld"><span>R$ '+esc(p.n)+'</span><input id="apq_'+p.id+'" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="'+v+'" oninput="apRest()"></label>';
+  }).join("")+'<div class="mut" id="apSr" style="margin:-4px 0 10px;font-size:12px"></div>';
+  apRest();
+}
+function apRest(){
+  var e=$("apSr");if(!e)return;var tv=parseFloat($("apv").value)||0,s=0;
+  people().forEach(function(p){var el=$("apq_"+p.id);if(el){var q=parseFloat(el.value);s+=q>0?q:0}});
+  var d=Math.round((tv-s)*100)/100;
+  e.textContent=Math.abs(d)<.005?"Soma confere com o valor da compra.":(d>0?"Falta distribuir ":"Passou em ")+fmt.format(Math.abs(d))+" (valor da compra: "+fmt.format(tv)+")";
 }
 function apShares(){
   if(coSel!=="D"||$("apSm").value!=="x")return{ok:true,sh:null};
-  var sh={},sum=0;
+  var sh={},sum=0,tv=parseFloat($("apv").value)||0;
   people().forEach(function(p){var x=parseFloat($("apq_"+p.id).value);x=x>0?x:0;sh[p.id]=x;sum+=x});
-  if(Math.abs(sum-100)>.01){$("apM").textContent="As porcentagens somam "+Math.round(sum*100)/100+"%. Ajuste para fechar 100%.";return{ok:false}}
+  if(Math.abs(sum-tv)>.009){$("apM").textContent="Os valores somam "+fmt.format(sum)+", mas a compra é "+fmt.format(tv)+". Ajuste para fechar.";return{ok:false}}
   return{ok:true,sh:sh};
 }
 function openAcp(c,id){
@@ -991,7 +1000,7 @@ function openAcp(c,id){
   cpSel=p?p.c:(c||cards()[0]);coSel=p?ownerKey(p):"D";
   $("apd").value=p?p.d:"";$("apv").value=p?p.v:"";$("apn").value=p&&p.n>1?p.n:"";$("aps").value=p&&p.n>1?(p.s||1)+mDiff(p.m,acM):"";
   acDupOk=false;$("apM").textContent="";$("apT").textContent=p?"Editar compra":"Nova compra";
-  var cu=!!(p&&isCustom(p));$("apSm").value=cu?"x":"eq";$("apSx").innerHTML="";acSel();if(cu)apSplitUi(billShares({sh:p.sh},100));
+  var cu=!!(p&&isCustom(p));$("apSm").value=cu?"x":"eq";$("apSx").innerHTML="";acSel();if(cu)apSplitUi(billShares({sh:p.sh},p.v));
   $("acpF").style.display="flex";
 }
 function closeAcp(){$("acpF").style.display="none"}
@@ -1171,9 +1180,9 @@ function acpDel(){var b=$("apDel");if(b.dataset.s!=="1"){b.dataset.s="1";b.textC
 function abDel(){var b=$("abDel");if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Toque de novo para confirmar";return}cust.acb=acb().filter(function(x){return x.id!==acBE});save();closeAcb();renderAc()}
 function ownerBadge(p){
   var k=ownerKey(p),own=k!=="D";
-  return'<button class="bd'+(own?"":" D")+'"'+(own?' style="background:'+personColor(k)+'"':'')+' onclick="acCycle('+p.id+')" aria-label="Trocar de quem é">'+(own?esc(personName(k).charAt(0).toUpperCase()):(isCustom(p)?"%":"\u00bd"))+'</button>';
+  return'<button class="bd'+(own?"":" D")+'"'+(own?' style="background:'+personColor(k)+'"':'')+' onclick="acCycle('+p.id+')" aria-label="Trocar de quem é">'+(own?esc(personName(k).charAt(0).toUpperCase()):(isCustom(p)?"R$":"\u00bd"))+'</button>';
 }
-function acRowP(x){var p=x.p;return'<div class="cr"><div class="d" onclick="openAcp2(\''+p.c+'\','+p.id+')"><b>'+esc(p.d)+'</b>'+((x.n>1||isCustom(p))?'<span class="mut">'+(x.n>1?'Parcela '+x.k+'/'+x.n:'')+(x.n>1&&isCustom(p)?' · ':'')+(isCustom(p)?esc(billText({sh:p.sh})):'')+'</span>':'')+'</div><span class="v">'+fmt.format(p.v)+'</span>'+ownerBadge(p)+'</div>'}
+function acRowP(x){var p=x.p;return'<div class="cr"><div class="d" onclick="openAcp2(\''+p.c+'\','+p.id+')"><b>'+esc(p.d)+'</b>'+((x.n>1||isCustom(p))?'<span class="mut">'+(x.n>1?'Parcela '+x.k+'/'+x.n:'')+(x.n>1&&isCustom(p)?' · ':'')+(isCustom(p)?esc(purchaseText(p)):'')+'</span>':'')+'</div><span class="v">'+fmt.format(p.v)+'</span>'+ownerBadge(p)+'</div>'}
 function acRowB(x){var b=x.b;return'<div class="cr"><div class="d" onclick="openAcb2('+b.id+')"><b>'+esc(b.d)+'</b><span class="mut">'+esc(billText(b))+' · pago por '+esc(personName(billPayer(b)))+(x.o?' · valor do mês':'')+'</span></div><span class="v">'+fmt.format(x.v)+'</span></div>'}
 function acHead(r){
   var m=function(v){return fmt.format(v)},h='<div class="card gc">';
