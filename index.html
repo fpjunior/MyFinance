@@ -291,7 +291,7 @@ body{padding:0 0 96px}
   <div class="mh"><span class="t" id="apT">Nova compra</span><button class="x" onclick="closeAcp()" aria-label="Fechar">×</button></div>
   <div class="chips w" id="apc" style="margin:12px 0 10px"></div>
   <input id="apd" placeholder="Descrição (ex.: Mercado)" maxlength="40">
-  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)" oninput="apRest()">
+  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)" oninput="apFill()">
   <div class="row"><input id="apn" type="number" inputmode="numeric" min="1" max="60" placeholder="Parcelas (total)"><input id="aps" type="number" inputmode="numeric" min="1" placeholder="Parcela atual"></div>
   <div class="mut" style="margin:-4px 0 10px;font-size:12px">À vista: deixe as parcelas em branco. Parcelada: lance uma vez e o app repete nos meses seguintes.</div>
   <div class="chips w" id="apo" style="margin-bottom:12px"></div>
@@ -975,13 +975,25 @@ function apSplitUi(sh){
   var x=$("apSx"),on=$("apSm").value==="x";x.style.display=on?"block":"none";
   if(!on){x.innerHTML="";return}
   var L=people(),had=!!$("apq_"+L[0].id),tv=parseFloat($("apv").value)||0,eq=L.map(function(){return Math.floor(tv/L.length*100)/100});
+  if(!had)apTouched={};
   eq[0]=Math.round((tv-eq.slice(1).reduce(function(a,b){return a+b},0))*100)/100;
   x.innerHTML=L.map(function(p,i){
     var el=$("apq_"+p.id),v=sh?Math.round((sh[p.id]||0)*100)/100:(had&&el?el.value:eq[i]);
-    return'<label class="fld"><span>R$ '+esc(p.n)+'</span><input id="apq_'+p.id+'" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="'+v+'" oninput="apRest()"></label>';
+    return'<label class="fld"><span>R$ '+esc(p.n)+'</span><input id="apq_'+p.id+'" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="'+v+'" oninput="apIn(\''+p.id+'\')"></label>';
   }).join("")+'<div class="mut" id="apSr" style="margin:-4px 0 10px;font-size:12px"></div>';
   apRest();
 }
+var apTouched={};
+function apFill(){
+  var L=people(),tv=parseFloat($("apv").value)||0,sum=0,free=[];
+  L.forEach(function(p){var el=$("apq_"+p.id);if(!el)return;if(apTouched[p.id]){var q=parseFloat(el.value);sum+=q>0?q:0}else free.push(el)});
+  if(free.length){
+    var rem=Math.max(0,Math.round((tv-sum)*100)/100),each=Math.floor(rem/free.length*100)/100;
+    free.forEach(function(el,i){el.value=i===0?Math.round((rem-each*(free.length-1))*100)/100:each});
+  }
+  apRest();
+}
+function apIn(id){apTouched[id]=true;apFill()}
 function apRest(){
   var e=$("apSr");if(!e)return;var tv=parseFloat($("apv").value)||0,s=0;
   people().forEach(function(p){var el=$("apq_"+p.id);if(el){var q=parseFloat(el.value);s+=q>0?q:0}});
