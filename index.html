@@ -919,6 +919,34 @@ function acSummary(){
   people().forEach(function(p){s+="\n"+p.n+": "+fmt.format(r.tot[p.id])+" (cartões "+fmt.format(r.cd[p.id])+" + casa "+fmt.format(r.hs[p.id])+")"});
   return s+"\n"+(r.moves.length?r.moves.map(moveText).join("\n"):"Ninguém precisa repassar nada.");
 }
+function acExport(){
+  var m=$("acMsg");
+  if(DEMO){m.textContent="Indisponível no modo apresentação.";return}
+  var o={app:"minhas-financas",kind:"acerto",v:1,exported:new Date().toISOString(),acM:acM,pp:Array.isArray(cust.pp)?cust.pp:[],cards:Array.isArray(cust.cards)?cust.cards:cards(),acp:acp(),acb:acb()};
+  saveFile("acerto-"+acM+".json",JSON.stringify(o,null,1),"application/json").then(function(){m.textContent="Arquivo do acerto pronto! Leve para o outro aparelho e use Importar acerto."},function(){m.textContent="Não foi possível salvar o arquivo."});
+}
+function acImport(inp){
+  var f=inp.files&&inp.files[0];if(!f)return;var m=$("acMsg"),r=new FileReader();
+  r.onerror=function(){m.textContent="Não foi possível ler o arquivo."};
+  r.onload=function(){
+    inp.value="";
+    try{
+      if(DEMO){m.textContent="Indisponível no modo apresentação.";return}
+      var o=JSON.parse(String(r.result));
+      if(!o||o.kind!=="acerto"||!Array.isArray(o.acp)||!Array.isArray(o.acb))throw 0;
+      var up=function(cur,list,ok){var idx={},add=0,upd=0;cur.forEach(function(x,i){idx[x.id]=i});
+        list.forEach(function(z){if(!ok(z))return;if(idx[z.id]!==undefined){cur[idx[z.id]]=z;upd++}else{cur.push(z);idx[z.id]=cur.length-1;add++}});return[add,upd]};
+      mergePeople(o.pp);
+      if(Array.isArray(o.cards)&&o.cards.length){var cs=cust.cards&&cust.cards.length?cust.cards.slice():cards().slice();o.cards.forEach(function(c){if(typeof c==="string"&&c&&cs.indexOf(c)<0)cs.push(c)});cust.cards=cs}
+      var a=up(acp(),o.acp,function(p){return p&&p.id&&typeof p.d==="string"&&typeof p.v==="number"&&typeof p.c==="string"&&typeof p.m==="string"}),
+          b=up(acb(),o.acb,function(p){return p&&p.id&&typeof p.d==="string"&&typeof p.v==="number"&&typeof p.m==="string"});
+      if(typeof o.acM==="string"&&/^\d{4}-\d{2}$/.test(o.acM))acM=o.acM;
+      save();renderAc();
+      $("acMsg").textContent="Acerto importado: "+a[0]+" compra(s) nova(s), "+a[1]+" atualizada(s); "+b[0]+" conta(s) nova(s), "+b[1]+" atualizada(s).";
+    }catch(e){m.textContent="Arquivo inválido. Use um arquivo gerado por Exportar acerto."}
+  };
+  r.readAsText(f);
+}
 function acCopy(){var s=acSummary(),m=$("acMsg");try{navigator.clipboard.writeText(s).then(function(){m.textContent="Resumo copiado! Cole no WhatsApp."},function(){m.textContent="Não foi possível copiar."})}catch(e){m.textContent="Não foi possível copiar."}}
 function acDelP(id,c){if(!c){acAsk="p"+id;renderAc();return}cust.acp=acp().filter(function(x){return x.id!==id});acAsk=null;save();renderAc()}
 function acDelB(id,c){if(!c){acAsk="b"+id;renderAc();return}cust.acb=acb().filter(function(x){return x.id!==id});acAsk=null;save();renderAc()}
@@ -1147,7 +1175,7 @@ function acHouseBlock(r){
 function renderAc(){
   $("acMon").textContent=mLabel(acM);
   var r=acCalc(),h=acHead(r);
-  h+='<div class="row" style="margin:12px 0 4px"><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar fatura<input type="file" accept=".pdf,.csv,.xml,.ofx,.txt,application/pdf,text/csv,text/xml" onchange="impFile(this)" style="display:none"></label><button class="ghost" onclick="acCopy()">Copiar resumo</button></div><div class="mut" id="imMsg" style="text-align:center"></div><div class="mut" id="acMsg" style="text-align:center"></div>';
+  h+='<div class="row" style="margin:12px 0 4px"><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar fatura<input type="file" accept=".pdf,.csv,.xml,.ofx,.txt,application/pdf,text/csv,text/xml" onchange="impFile(this)" style="display:none"></label><button class="ghost" onclick="acCopy()">Copiar resumo</button></div><div class="row" style="margin:0 0 4px"><button class="ghost" onclick="acExport()">Exportar acerto</button><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar acerto<input type="file" accept=".json,application/json" onchange="acImport(this)" style="display:none"></label></div><div class="mut" id="imMsg" style="text-align:center"></div><div class="mut" id="acMsg" style="text-align:center"></div>';
   h+='<div class="ah"><b>Cartões</b><span class="mut" style="font-size:12px">'+acLegend()+'</span></div>';
   cards().forEach(function(c){h+=acCardBlock(c,r)});
   $("acBody").innerHTML=h+acHouseBlock(r);
