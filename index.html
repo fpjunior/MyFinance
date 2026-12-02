@@ -291,10 +291,11 @@ body{padding:0 0 96px}
   <div class="mh"><span class="t" id="apT">Nova compra</span><button class="x" onclick="closeAcp()" aria-label="Fechar">×</button></div>
   <div class="chips w" id="apc" style="margin:12px 0 10px"></div>
   <input id="apd" placeholder="Descrição (ex.: Mercado)" maxlength="40">
-  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)">
+  <input id="apv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor na fatura (R$)" oninput="apFill()">
   <div class="row"><input id="apn" type="number" inputmode="numeric" min="1" max="60" placeholder="Parcelas (total)"><input id="aps" type="number" inputmode="numeric" min="1" placeholder="Parcela atual"></div>
   <div class="mut" style="margin:-4px 0 10px;font-size:12px">À vista: deixe as parcelas em branco. Parcelada: lance uma vez e o app repete nos meses seguintes.</div>
   <div class="chips w" id="apo" style="margin-bottom:12px"></div>
+  <div id="apSp" style="display:none"><select id="apSm" onchange="apSplitUi()"><option value="eq">Dividir meio a meio</option><option value="x">Outra divisão (valores em R$)</option></select><div id="apSx" style="display:none"></div></div>
   <button class="add" onclick="acpSave()">Salvar compra</button>
   <button class="ghost" id="apDel" style="display:none;margin-top:8px;color:var(--out)" onclick="acpDel()">Excluir compra</button>
   <div class="mut out" id="apM" style="margin-top:8px"></div>
@@ -803,7 +804,7 @@ function acPickC(i){cpSel=cards()[i];acSel()}
 function ownerMemo(d,card){
   var k=d.toLowerCase().trim().replace(/\s+/g," "),b=null,bs=0;
   acp().forEach(function(p){if(p.d.toLowerCase().trim().replace(/\s+/g," ")!==k)return;var s=(p.c===card?1e15:0)+p.id;if(!b||s>bs){b=p;bs=s}});
-  return b?ownerKey(b):null;
+  return b||null;
 }
 var cdEdit=[];
 function cdRender(){$("cdList").innerHTML=cdEdit.map(function(c,i){return'<div class="newc"><input value="'+esc(c.n)+'" placeholder="Nome do cartão '+(i+1)+'" maxlength="20" oninput="cdSet('+i+',this.value)">'+(cdEdit.length>1?'<button class="x" onclick="cdDel('+i+')" aria-label="Remover cartão">×</button>':'')+'</div>'}).join("")}
@@ -827,7 +828,9 @@ function mergePeople(list){
   rp.forEach(function(p){if(!cust.pp.some(function(q){return q.id===p.id}))cust.pp.push({id:p.id,n:p.n})});
 }
 function equalSplit(v){var l=people(),o={};l.forEach(function(p){o[p.id]=v/l.length});return o}
-function purchaseShares(p){if(hasPerson(p.o)){var o={};o[p.o]=p.v;return o}return equalSplit(p.v)}
+function purchaseShares(p){if(hasPerson(p.o)){var o={};o[p.o]=p.v;return o}if(p.sh)return billShares({sh:p.sh},p.v);return equalSplit(p.v)}
+function purchaseText(p){var s=purchaseShares(p);return people().filter(function(x){return(s[x.id]||0)>0}).map(function(x){return x.n+" "+fmt.format(s[x.id])}).join(" / ")}
+function isCustom(p){return!hasPerson(p.o)&&!!p.sh&&!isEqualSplit(billShares({sh:p.sh},100))}
 function billShares(b,v){
   var raw=b.sh||(b.fp!=null?{F:b.fp,C:100-b.fp}:null),o={},sum=0;
   if(raw)people().forEach(function(p){var x=+raw[p.id]||0;if(x>0){o[p.id]=x;sum+=x}});
@@ -965,21 +968,62 @@ function acSel(){
   $("apo").innerHTML=acChips("data-o","o",'<button data-o="D" onclick="acPick(\'o\',\'D\')">Dividido</button>');
   $("abw").innerHTML=acChips("data-w","w");
   [["apc","data-c",cpSel],["apo","data-o",coSel],["abw","data-w",cbSel]].forEach(function(a){document.querySelectorAll("#"+a[0]+" button").forEach(function(b){b.className=b.getAttribute(a[1])===a[2]?"on":""})});
+  apSplitUi();
+}
+function apSplitUi(sh){
+  var w=$("apSp"),d=coSel==="D";w.style.display=d?"block":"none";if(!d)return;
+  var x=$("apSx"),on=$("apSm").value==="x";x.style.display=on?"block":"none";
+  if(!on){x.innerHTML="";return}
+  var L=people(),had=!!$("apq_"+L[0].id),tv=parseFloat($("apv").value)||0,eq=L.map(function(){return Math.floor(tv/L.length*100)/100});
+  if(!had)apTouched={};
+  eq[0]=Math.round((tv-eq.slice(1).reduce(function(a,b){return a+b},0))*100)/100;
+  x.innerHTML=L.map(function(p,i){
+    var el=$("apq_"+p.id),v=sh?Math.round((sh[p.id]||0)*100)/100:(had&&el?el.value:eq[i]);
+    return'<label class="fld"><span>R$ '+esc(p.n)+'</span><input id="apq_'+p.id+'" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="'+v+'" oninput="apIn(\''+p.id+'\')"></label>';
+  }).join("")+'<div class="mut" id="apSr" style="margin:-4px 0 10px;font-size:12px"></div>';
+  apRest();
+}
+var apTouched={};
+function apFill(){
+  var L=people(),tv=parseFloat($("apv").value)||0,sum=0,free=[];
+  L.forEach(function(p){var el=$("apq_"+p.id);if(!el)return;if(apTouched[p.id]){var q=parseFloat(el.value);sum+=q>0?q:0}else free.push(el)});
+  if(free.length){
+    var rem=Math.max(0,Math.round((tv-sum)*100)/100),each=Math.floor(rem/free.length*100)/100;
+    free.forEach(function(el,i){el.value=i===0?Math.round((rem-each*(free.length-1))*100)/100:each});
+  }
+  apRest();
+}
+function apIn(id){apTouched[id]=true;apFill()}
+function apRest(){
+  var e=$("apSr");if(!e)return;var tv=parseFloat($("apv").value)||0,s=0;
+  people().forEach(function(p){var el=$("apq_"+p.id);if(el){var q=parseFloat(el.value);s+=q>0?q:0}});
+  var d=Math.round((tv-s)*100)/100;
+  e.textContent=Math.abs(d)<.005?"Soma confere com o valor da compra.":(d>0?"Falta distribuir ":"Passou em ")+fmt.format(Math.abs(d))+" (valor da compra: "+fmt.format(tv)+")";
+}
+function apShares(){
+  if(coSel!=="D"||$("apSm").value!=="x")return{ok:true,sh:null};
+  var sh={},sum=0,tv=parseFloat($("apv").value)||0;
+  people().forEach(function(p){var x=parseFloat($("apq_"+p.id).value);x=x>0?x:0;sh[p.id]=x;sum+=x});
+  if(Math.abs(sum-tv)>.009){$("apM").textContent="Os valores somam "+fmt.format(sum)+", mas a compra é "+fmt.format(tv)+". Ajuste para fechar.";return{ok:false}}
+  return{ok:true,sh:sh};
 }
 function openAcp(c,id){
   acE=id||null;var p=id?acp().filter(function(x){return x.id===id})[0]:null;
   cpSel=p?p.c:(c||cards()[0]);coSel=p?ownerKey(p):"D";
   $("apd").value=p?p.d:"";$("apv").value=p?p.v:"";$("apn").value=p&&p.n>1?p.n:"";$("aps").value=p&&p.n>1?(p.s||1)+mDiff(p.m,acM):"";
-  acDupOk=false;$("apM").textContent="";$("apT").textContent=p?"Editar compra":"Nova compra";acSel();$("acpF").style.display="flex";
+  acDupOk=false;$("apM").textContent="";$("apT").textContent=p?"Editar compra":"Nova compra";
+  var cu=!!(p&&isCustom(p));$("apSm").value=cu?"x":"eq";$("apSx").innerHTML="";acSel();if(cu)apSplitUi(billShares({sh:p.sh},p.v));
+  $("acpF").style.display="flex";
 }
 function closeAcp(){$("acpF").style.display="none"}
 function acpSave(){
   var d=$("apd").value.trim(),v=parseFloat($("apv").value),n=parseInt($("apn").value,10)||1,k=parseInt($("aps").value,10)||0;
   if(!d){$("apd").focus();return}if(!(v>0)){$("apv").focus();return}
   if(n<2){n=1;k=1}else{if(!k)k=1;if(k>n){$("aps").focus();return}}
+  $("apM").textContent="";var S=apShares();if(!S.ok)return;
   if(acE!==null){var p=acp().filter(function(x){return x.id===acE})[0];
-    if(p){var cur=(p.s||1)+mDiff(p.m,acM);p.d=d;p.v=v;p.c=cpSel;p.o=coSel;p.n=n;if(n===1)p.s=1;else if(k!==cur){p.m=acM;p.s=k}}}
-  else{if(!acDupOk&&acpDup(cpSel,d,v)){acDupOk=true;$("apM").textContent="⚠ Já existe uma compra igual neste mês e cartão. Toque em Salvar de novo para lançar mesmo assim.";return}acp().push({id:Date.now(),m:acM,c:cpSel,d:d,v:v,n:n,s:k,o:coSel});acDupOk=false}
+    if(p){var cur=(p.s||1)+mDiff(p.m,acM);p.d=d;p.v=v;p.c=cpSel;p.o=coSel;if(S.sh)p.sh=S.sh;else delete p.sh;p.n=n;if(n===1)p.s=1;else if(k!==cur){p.m=acM;p.s=k}}}
+  else{if(!acDupOk&&acpDup(cpSel,d,v)){acDupOk=true;$("apM").textContent="⚠ Já existe uma compra igual neste mês e cartão. Toque em Salvar de novo para lançar mesmo assim.";return}acp().push((function(){var z={id:Date.now(),m:acM,c:cpSel,d:d,v:v,n:n,s:k,o:coSel};if(S.sh)z.sh=S.sh;return z})());acDupOk=false}
   save();closeAcp();renderAc();
 }
 function openAcb(id){
@@ -1079,7 +1123,7 @@ function impEdit(i){var p=imp.ed;if(p>=0&&imp.items[p]&&imp.items[p].isNew&&!imp
 function impEdSave(i){var x=imp.items[i],d=$("ied").value.trim(),v=parseFloat($("iev").value),n=parseInt($("ien").value,10)||1,k=parseInt($("iek").value,10)||1;if(!d){$("ied").focus();return}if(!(v>0)){$("iev").focus();return}if(n<2){n=1;k=1}else if(k>n)k=n;x.d=d;x.v=v;x.n=n;x.k=k;x.isNew=false;imp.ed=-1;imp.okDup=false;imp.warn="";impDups();impRender()}
 function impDel(i){imp.items.splice(i,1);imp.ed=-1;impDups();impRender()}
 function impAdd(){imp.items.push({d:"",v:0,dt:acM+"-01",k:1,n:1,o:people()[0].id,inc:true,isNew:true});imp.ed=imp.items.length-1;impRender()}
-function impDups(){impRep();imp.items.forEach(function(it){if(!it.manual){var r=ownerMemo(it.d,imp.card);if(r){it.o=r;it.mem=true}else it.mem=false}if(acp().some(function(p){var d=mDiff(p.m,acM);return p.c===imp.card&&d>=0&&d<=(p.n||1)-(p.s||1)&&Math.abs(p.v-it.v)<.005&&p.d.toLowerCase()===it.d.toLowerCase()})){it.dup=true;it.inc=false}else it.dup=false})}
+function impDups(){impRep();imp.items.forEach(function(it){if(!it.manual){var r=ownerMemo(it.d,imp.card);if(r){it.o=ownerKey(r);it.sh=(it.o==="D"&&r.sh)?r.sh:null;it.mem=true}else it.mem=false}if(acp().some(function(p){var d=mDiff(p.m,acM);return p.c===imp.card&&d>=0&&d<=(p.n||1)-(p.s||1)&&Math.abs(p.v-it.v)<.005&&p.d.toLowerCase()===it.d.toLowerCase()})){it.dup=true;it.inc=false}else it.dup=false})}
 var impTxt="";
 var BANKS=[["Nubank",/nubank|nu pagamentos|(^|[^a-z])nu[_ -]/],["Santander",/santander/],["Bradesco",/bradesco/],["Itaú",/itau|itaucard/],["Inter",/banco inter|(^|[^a-z])inter([^a-z]|$)/],["C6 Bank",/(^|[^a-z0-9])c6([^a-z0-9]|$)/],["Caixa",/caixa econ|(^|[^a-z])caixa([^a-z]|$)/],["Banco do Brasil",/banco do brasil|ourocard/],["BTG",/btg/],["XP",/(^|[^a-z])xp([^a-z]|$)/],["Mercado Pago",/mercado ?pago/],["PicPay",/picpay/],["Neon",/(^|[^a-z])neon([^a-z]|$)/],["Next",/(^|[^a-z])next([^a-z]|$)/],["Porto",/porto (seguro|bank)/],["Original",/banco original/],["Safra",/safra/],["Sicredi",/sicredi/],["Sicoob",/sicoob/],["Will Bank",/will ?bank/],["Digio",/digio/],["PAN",/banco pan/]];
 function cardNorm(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_\-.]+/g," ").replace(/\s+/g," ").trim()}
@@ -1126,14 +1170,14 @@ function impRender(){
 }
 function impCard(i){imp.card=impList()[i];impDups();impRender()}
 function impTog(i){imp.items[i].inc=!imp.items[i].inc;imp.okDup=false;imp.warn="";impRender()}
-function impOwn(i,o){imp.items[i].o=o;imp.items[i].manual=true;impRender()}
-function impAll(o){imp.items.forEach(function(x){x.o=o;x.manual=true});impRender()}
+function impOwn(i,o){imp.items[i].o=o;imp.items[i].sh=null;imp.items[i].manual=true;impRender()}
+function impAll(o){imp.items.forEach(function(x){x.o=o;x.sh=null;x.manual=true});impRender()}
 function closeImp(){$("impCard").style.display="none"}
 function impSave(){
   var n=0;var dn=imp.items.filter(function(x){return x.inc&&x.dup}).length;if(dn&&!imp.okDup){imp.okDup=true;imp.warn="⚠ "+dn+" compra(s) marcada(s) parece(m) já lançada(s). Toque em Adicionar de novo para confirmar.";impRender();return}
   var base=cust.cards&&cust.cards.length?cust.cards.slice():acp().reduce(function(a,p){if(p.c&&a.indexOf(p.c)<0)a.push(p.c);return a},[]);
   if(base.indexOf(imp.card)<0){base.push(imp.card);cust.cards=base}
-  imp.items.forEach(function(x){if(!x.inc||!x.d||!(x.v>0))return;acp().push({id:Date.now()+n,m:acM,c:imp.card,d:x.d,v:x.v,n:x.n,s:x.k,o:x.o});n++});
+  imp.items.forEach(function(x){if(!x.inc||!x.d||!(x.v>0))return;acp().push((function(){var z={id:Date.now()+n,m:acM,c:imp.card,d:x.d,v:x.v,n:x.n,s:x.k,o:x.o};if(x.o==="D"&&x.sh)z.sh=x.sh;return z})());n++});
   save();closeImp();renderAc();$("imMsg").textContent=n+" compra"+(n===1?"":"s")+" adicionada"+(n===1?"":"s")+" ao "+imp.card+".";
 }
 /* Acerto: visual compacto (esta versão substitui as anteriores) */
@@ -1141,16 +1185,16 @@ var acOpen={Casa:true},acFl="all",acMore={};
 function acTog(c){acOpen[c]=!acOpen[c];renderAc()}
 function acFilt(f){acFl=f;renderAc()}
 function acMoreT(c){acMore[c]=true;renderAc()}
-function acCycle(id){var p=acp().filter(function(x){return x.id===id})[0];if(p){var k=impOwners();p.o=k[(k.indexOf(ownerKey(p))+1)%k.length];save();renderAc()}}
+function acCycle(id){var p=acp().filter(function(x){return x.id===id})[0];if(p){var k=impOwners();p.o=k[(k.indexOf(ownerKey(p))+1)%k.length];delete p.sh;save();renderAc()}}
 function openAcp2(c,id){openAcp(c,id);var b=$("apDel");b.style.display=id?"block":"none";b.textContent="Excluir compra";b.dataset.s=""}
 function openAcb2(id){openAcb(id);var b=$("abDel");b.style.display=id?"block":"none";b.textContent="Excluir conta";b.dataset.s=""}
 function acpDel(){var b=$("apDel");if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Toque de novo para confirmar";return}cust.acp=acp().filter(function(x){return x.id!==acE});save();closeAcp();renderAc()}
 function abDel(){var b=$("abDel");if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Toque de novo para confirmar";return}cust.acb=acb().filter(function(x){return x.id!==acBE});save();closeAcb();renderAc()}
 function ownerBadge(p){
   var k=ownerKey(p),own=k!=="D";
-  return'<button class="bd'+(own?"":" D")+'"'+(own?' style="background:'+personColor(k)+'"':'')+' onclick="acCycle('+p.id+')" aria-label="Trocar de quem é">'+(own?esc(personName(k).charAt(0).toUpperCase()):"\u00bd")+'</button>';
+  return'<button class="bd'+(own?"":" D")+'"'+(own?' style="background:'+personColor(k)+'"':'')+' onclick="acCycle('+p.id+')" aria-label="Trocar de quem é">'+(own?esc(personName(k).charAt(0).toUpperCase()):(isCustom(p)?"R$":"\u00bd"))+'</button>';
 }
-function acRowP(x){var p=x.p;return'<div class="cr"><div class="d" onclick="openAcp2(\''+p.c+'\','+p.id+')"><b>'+esc(p.d)+'</b>'+(x.n>1?'<span class="mut">Parcela '+x.k+'/'+x.n+'</span>':'')+'</div><span class="v">'+fmt.format(p.v)+'</span>'+ownerBadge(p)+'</div>'}
+function acRowP(x){var p=x.p;return'<div class="cr"><div class="d" onclick="openAcp2(\''+p.c+'\','+p.id+')"><b>'+esc(p.d)+'</b>'+((x.n>1||isCustom(p))?'<span class="mut">'+(x.n>1?'Parcela '+x.k+'/'+x.n:'')+(x.n>1&&isCustom(p)?' · ':'')+(isCustom(p)?esc(purchaseText(p)):'')+'</span>':'')+'</div><span class="v">'+fmt.format(p.v)+'</span>'+ownerBadge(p)+'</div>'}
 function acRowB(x){var b=x.b;return'<div class="cr"><div class="d" onclick="openAcb2('+b.id+')"><b>'+esc(b.d)+'</b><span class="mut">'+esc(billText(b))+' · pago por '+esc(personName(billPayer(b)))+(x.o?' · valor do mês':'')+'</span></div><span class="v">'+fmt.format(x.v)+'</span></div>'}
 function acHead(r){
   var m=function(v){return fmt.format(v)},h='<div class="card gc">';
