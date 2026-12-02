@@ -179,7 +179,9 @@ body{padding:0 0 96px}
 <input id="lkP" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')lkEnter()"><button class="lkgo" onclick="lkEnter()">Entrar</button>
 <button class="lkbio" id="lkBio" onclick="lkBio()" style="display:none">Entrar com Face ID / biometria</button><div id="lkM"></div></div></div>
 <div id="tab-home"><div class="hero"><div class="top"><h1>Olá! 👋</h1><button class="mb" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false">⋮</button>
-<div class="menu" id="menu" style="display:none"><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button></div></div>
+<div class="menu" id="menu" style="display:none"><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button><button onclick="acExport()">📤 Exportar acerto</button><button onclick="$('acFile').click()">📥 Importar acerto</button></div></div>
+<input type="file" id="acFile" accept=".json,application/json" onchange="acImport(this)" style="display:none">
+<div id="toast" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:80;max-width:92%;background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)"></div>
 <div class="pill" onclick="go('list');document.getElementById('q').focus()">🔍 Pesquisar transações</div></div>
 
 <div class="card">
@@ -919,14 +921,16 @@ function acSummary(){
   people().forEach(function(p){s+="\n"+p.n+": "+fmt.format(r.tot[p.id])+" (cartões "+fmt.format(r.cd[p.id])+" + casa "+fmt.format(r.hs[p.id])+")"});
   return s+"\n"+(r.moves.length?r.moves.map(moveText).join("\n"):"Ninguém precisa repassar nada.");
 }
+var toastT=null;
+function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){e.style.display="none"},6000)}
 function acExport(){
-  var m=$("acMsg");
+  toggleMenu(false);var m={set textContent(t){toast(t)}};
   if(DEMO){m.textContent="Indisponível no modo apresentação.";return}
   var o={app:"minhas-financas",kind:"acerto",v:1,exported:new Date().toISOString(),acM:acM,pp:Array.isArray(cust.pp)?cust.pp:[],cards:Array.isArray(cust.cards)?cust.cards:cards(),acp:acp(),acb:acb()};
   saveFile("acerto-"+acM+".json",JSON.stringify(o,null,1),"application/json").then(function(){m.textContent="Arquivo do acerto pronto! Leve para o outro aparelho e use Importar acerto."},function(){m.textContent="Não foi possível salvar o arquivo."});
 }
 function acImport(inp){
-  var f=inp.files&&inp.files[0];if(!f)return;var m=$("acMsg"),r=new FileReader();
+  var f=inp.files&&inp.files[0];if(!f)return;var m={set textContent(t){toast(t)}},r=new FileReader();
   r.onerror=function(){m.textContent="Não foi possível ler o arquivo."};
   r.onload=function(){
     inp.value="";
@@ -942,7 +946,7 @@ function acImport(inp){
           b=up(acb(),o.acb,function(p){return p&&p.id&&typeof p.d==="string"&&typeof p.v==="number"&&typeof p.m==="string"});
       if(typeof o.acM==="string"&&/^\d{4}-\d{2}$/.test(o.acM))acM=o.acM;
       save();renderAc();
-      $("acMsg").textContent="Acerto importado: "+a[0]+" compra(s) nova(s), "+a[1]+" atualizada(s); "+b[0]+" conta(s) nova(s), "+b[1]+" atualizada(s).";
+      toast("Acerto importado: "+a[0]+" compra(s) nova(s), "+a[1]+" atualizada(s); "+b[0]+" conta(s) nova(s), "+b[1]+" atualizada(s).");
     }catch(e){m.textContent="Arquivo inválido. Use um arquivo gerado por Exportar acerto."}
   };
   r.readAsText(f);
@@ -1175,7 +1179,7 @@ function acHouseBlock(r){
 function renderAc(){
   $("acMon").textContent=mLabel(acM);
   var r=acCalc(),h=acHead(r);
-  h+='<div class="row" style="margin:12px 0 4px"><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar fatura<input type="file" accept=".pdf,.csv,.xml,.ofx,.txt,application/pdf,text/csv,text/xml" onchange="impFile(this)" style="display:none"></label><button class="ghost" onclick="acCopy()">Copiar resumo</button></div><div class="row" style="margin:0 0 4px"><button class="ghost" onclick="acExport()">Exportar acerto</button><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar acerto<input type="file" accept=".json,application/json" onchange="acImport(this)" style="display:none"></label></div><div class="mut" id="imMsg" style="text-align:center"></div><div class="mut" id="acMsg" style="text-align:center"></div>';
+  h+='<div class="row" style="margin:12px 0 4px"><label class="ghost" style="display:block;text-align:center;cursor:pointer">Importar fatura<input type="file" accept=".pdf,.csv,.xml,.ofx,.txt,application/pdf,text/csv,text/xml" onchange="impFile(this)" style="display:none"></label><button class="ghost" onclick="acCopy()">Copiar resumo</button></div><div class="mut" id="imMsg" style="text-align:center"></div><div class="mut" id="acMsg" style="text-align:center"></div>';
   h+='<div class="ah"><b>Cartões</b><span class="mut" style="font-size:12px">'+acLegend()+'</span></div>';
   cards().forEach(function(c){h+=acCardBlock(c,r)});
   $("acBody").innerHTML=h+acHouseBlock(r);
