@@ -1255,6 +1255,7 @@ function voiceApply(s){
 }
 var isRecognizing=false;
 var voiceGuard=null;
+var vRec=null;
 
 /* Força reset completo do estado de gravação */
 function voiceReset(){
@@ -1277,6 +1278,7 @@ function voiceStart(){
   // Se já está reconhecendo, força reset antes de tentar novamente
   if(isRecognizing){
     voiceReset();
+    $("voiceCard").style.display="flex";
   }
 
   // Encerra completamente qualquer reconhecimento anterior antes de criar um novo
@@ -1292,41 +1294,36 @@ function voiceStart(){
   // Timeout de segurança: se o navegador não responder em 10s, reseta o estado
   voiceGuard=setTimeout(function(){
     voiceGuard=null;
-    voiceReset();
-    m.textContent="O microfone demorou muito para responder. Toque no microfone e tente de novo.";
-  },10000);
+    var rr=vRec;vRec=null;isRecognizing=false;
+    if(rr){rr.onend=null;rr.onresult=null;rr.onerror=null;rr.onstart=null;try{rr.abort()}catch(e){}}
+    m.textContent="O microfone demorou para responder. Toque em Terminar e no microfone de novo, ou digite abaixo.";
+  },15000);
 
   // Cria e configura a instância de forma previsível antes de iniciar
   var r=new SR();vRec=r;r.lang="pt-BR";r.interimResults=true;r.continuous=false;
+  var gOff=function(){if(voiceGuard){clearTimeout(voiceGuard);voiceGuard=null}},hadErr=false;
+  r.onaudiostart=gOff;r.onspeechstart=gOff;
   r.onstart=function(){
-    if(voiceGuard){clearTimeout(voiceGuard);voiceGuard=null;}
+    gOff();
     m.textContent="Ouvindo… fale agora";
   };
-  r.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;$("vTxt").textContent=t};
+  r.onresult=function(e){gOff();var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;fin=t;$("vTxt").textContent=t};
   r.onerror=function(e){
-    isRecognizing=false;
-    if(voiceGuard){clearTimeout(voiceGuard);voiceGuard=null;}
-    closeVoice();
-    $("vIn").focus();
-    setTimeout(function(){
-      m.textContent+=" (código: "+e.error+"). Você pode digitar ou usar o microfone do teclado no campo abaixo.";
-    },0);
-    m.textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"O microfone está bloqueado aqui. Libere o acesso ou abra o app direto no Safari/Chrome.":e.error==="no-speech"?"Não ouvi nada. Toque no microfone e tente de novo.":"Não foi possível usar o microfone ("+e.error+").";
-    try{vRec.abort()}catch(e2){}
+    hadErr=true;isRecognizing=false;gOff();
+    m.textContent=(e.error==="not-allowed"||e.error==="service-not-allowed")?"O microfone está bloqueado aqui. Libere o acesso ou abra o app direto no Safari/Chrome. Ou digite abaixo.":e.error==="no-speech"?"Não ouvi nada. Toque em Terminar e no microfone para tentar de novo, ou digite abaixo.":e.error==="aborted"?"":"Não foi possível usar o microfone ("+e.error+"). Você pode digitar abaixo.";
     vRec=null;
+    $("vIn").focus();
   };
   r.onend=function(){
     var t=fin;fin="";
-    isRecognizing=false;
-    if(voiceGuard){clearTimeout(voiceGuard);voiceGuard=null;}
-    closeVoice();
-    if(t.trim())voiceApply(t);
+    isRecognizing=false;gOff();vRec=null;
+    if(hadErr)return;
+    if(t.trim()){closeVoice();voiceApply(t)}
+    else m.textContent="Não ouvi nada. Toque em Terminar e no microfone para tentar de novo, ou digite abaixo.";
   };
   try{r.start()}catch(e){
-    isRecognizing=false;
-    if(voiceGuard){clearTimeout(voiceGuard);voiceGuard=null;}
-    closeVoice();
-    m.textContent="Não foi possível iniciar o microfone.";
+    isRecognizing=false;gOff();vRec=null;
+    m.textContent="Não foi possível iniciar o microfone. Você pode digitar abaixo.";
   }
 }
 function voiceStop(){
