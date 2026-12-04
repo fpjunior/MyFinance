@@ -270,7 +270,7 @@ body{padding:0 0 96px}
   <div class="mh"><span class="t">Prompt para IA</span><button class="x" onclick="closeAi()" aria-label="Fechar">×</button></div>
   <div class="mut" style="font-size:13px;margin-bottom:8px">Gera um texto com seus dados para colar no ChatGPT, Gemini etc. Ao enviar, os dados saem do aparelho.</div>
   <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="aiAnon" checked onchange="aiRender()"> Ocultar nomes (descrições e contas)</label>
-  <label style="display:flex;gap:8px;align-items:center;margin:6px 0">Meses: <select id="aiN" onchange="aiRender()"><option>3</option><option selected>6</option><option>12</option></select></label>
+  <label style="display:flex;gap:8px;align-items:center;margin:6px 0">Período: <select id="aiN" onchange="aiRender()"><option value="1">Mês atual</option><option value="2">Últimos 2</option><option value="3">Últimos 3</option><option value="4">Últimos 4</option><option value="5">Últimos 5</option><option value="6" selected>Últimos 6</option><option value="12">Últimos 12</option></select></label>
   <textarea id="aiTxt" readonly style="width:100%;height:200px;font-size:12px;margin:8px 0"></textarea>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="aiCopy()">Copiar</button><button class="btn" onclick="aiCopy('https://chatgpt.com/')">Copiar e abrir ChatGPT</button><button class="btn" onclick="aiCopy('https://gemini.google.com/app')">Copiar e abrir Gemini</button></div>
 </div></div>
