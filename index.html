@@ -257,7 +257,7 @@ body{padding:0 0 96px}
   <div class="mh"><span class="t" id="fxTitle">Contas fixas</span><button class="x" onclick="closeFx()" aria-label="Fechar">×</button></div>
   <div class="mut" style="margin:6px 0 12px">Despesas que se repetem todo mês. Elas aparecem no Início para você marcar como pagas.</div>
   <input id="fxd" placeholder="Nome (ex.: Aluguel)" maxlength="40">
-  <div class="row"><input id="fxv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor (R$)"><input id="fxday" type="number" inputmode="numeric" min="1" max="31" placeholder="Dia do vencimento"></div>
+  <div class="row"><input id="fxv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor (R$)"><input id="fxday" type="number" inputmode="numeric" min="1" max="31" placeholder="Dia do vencimento" oninput="fxDayClamp(this)"></div>
   <div class="row"><input id="fxn" type="number" inputmode="numeric" min="1" max="600" placeholder="Total de parcelas"><input id="fxk" type="number" inputmode="numeric" min="0" placeholder="Parcelas já pagas"></div>
   <div class="mut" style="margin:-4px 0 10px;font-size:12px">Deixe as parcelas em branco para contas fixas sem fim.</div>
   <select id="fxc" onchange="fxCatChange()"></select>
@@ -703,6 +703,7 @@ function renderFx(){
   $("fxList").innerHTML=fxs().slice().sort(function(a,b){return a.day-b.day}).map(function(f){return'<div class="tx"><div class="d"><b>'+esc(f.d)+'</b><span class="mut">Todo dia '+f.day+' · '+esc(f.c)+(f.n?" · "+(f.k||0)+"/"+f.n+" pagas":"")+'</span>'+(f.n?'<div class="bar" style="height:5px;margin:6px 0 0"><i style="width:'+Math.min(100,Math.round((f.k||0)/f.n*100))+'%;background:var(--ac)"></i></div>':'')+'</div><span class="out">'+fmt.format(f.v)+'</span>'+(fxDone(f)?'<span class="mut" style="font-size:12px">Quitada</span>':fxPaid(f)?'<button class="x" style="font-size:13px" onclick="fxUndo('+f.id+')">Desfazer</button>':'<button class="pay" onclick="fxPay('+f.id+')">Pagar</button>')+'<button class="x" onclick="fxEdit('+f.id+')" aria-label="Editar">✎</button>'+(fxAsk===f.id?'<button class="x out" style="font-size:13px" onclick="fxDel('+f.id+',1)">Excluir?</button>':'<button class="x" onclick="fxDel('+f.id+')" aria-label="Remover">×</button>')+'</div>'}).join("");
 }
 function fxCats(){$("fxc").innerHTML=CATS.out.concat(cust.out).map(function(c){return'<option>'+esc(c)+'</option>'}).join("")+'<option value="__new">＋ Nova categoria…</option>';$("fxnc").style.display="none"}
+function fxDayClamp(el){var v=el.value.replace(/\D/g,"").slice(0,2);if(v!==""&&+v>31)v="31";if(v!==""&&+v<1)v="";el.value=v}
 function fxCatChange(){var s=$("fxc").value==="__new";$("fxnc").style.display=s?"flex":"none";if(s)$("fxnn").focus()}
 function fxAddCat(){var n=$("fxnn").value.trim();if(!n)return;var m=CATS.out.concat(cust.out).filter(function(c){return c.toLowerCase()===n.toLowerCase()})[0];if(!m){cust.out.push(n);m=n;save()}$("fxnn").value="";fxCats();$("fxc").value=m}
 function fxReset(){fxEditId=null;fxAsk=null;$("fxd").value="";$("fxv").value="";$("fxday").value="";$("fxn").value="";$("fxk").value="";$("fxBtn").textContent="Adicionar conta fixa";$("fxTitle").textContent="Contas fixas"}
