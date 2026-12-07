@@ -179,7 +179,7 @@ body{padding:0 0 96px}
 <input id="lkP" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')lkEnter()"><button class="lkgo" onclick="lkEnter()">Entrar</button>
 <button class="lkbio" id="lkBio" onclick="lkBio()" style="display:none">Entrar com Face ID / biometria</button><div id="lkM"></div></div></div>
 <div id="tab-home"><div class="hero"><div class="top"><h1>Olá! 👋</h1><button class="mb" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false">⋮</button>
-<div class="menu" id="menu" style="display:none"><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button><button onclick="toggleMenu(false);openAi()">🤖 Prompt para IA</button></div></div>
+<div class="menu" id="menu" style="display:none"><button onclick="toggleMenu(false);openAs()">🧠 Assistente financeiro</button><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button><button onclick="toggleMenu(false);openAi()">🤖 Prompt para IA</button></div></div>
 <input type="file" id="acFile" accept=".json,application/json" onchange="acImport(this)" style="display:none">
 <div id="toast" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:80;max-width:92%;background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)"></div>
 <div class="pill" onclick="go('list');document.getElementById('q').focus()">🔍 Pesquisar transações</div></div>
@@ -343,6 +343,11 @@ body{padding:0 0 96px}
   <div class="fh"><button class="x" onclick="closeAn()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Análise do mês</span></div>
   <div class="mn"><button onclick="anMove(-1)" aria-label="Mês anterior">‹</button><b id="anMon"></b><button onclick="anMove(1)" aria-label="Próximo mês">›</button></div>
   <div id="anBody"></div>
+</div>
+<div class="full" id="asCard" style="display:none">
+  <div class="fh"><button class="x" onclick="closeAs()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Assistente financeiro</span></div>
+  <div id="asQs" style="margin:8px 0 12px;text-align:center"></div>
+  <div id="asBody"></div>
 </div>
 <div class="full" id="orCard" style="display:none">
   <div class="fh"><button class="x" onclick="closeOr()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t" id="orT" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Orçamentos</span><span id="orAct"></span></div>
@@ -1451,9 +1456,84 @@ function renderAn(){
   h+='<div class="card"><div class="sh" style="margin-top:0">Pontos de atenção</div>'+(A.length?A.map(function(s){return'<div class="ins"><i></i><span>'+s+'</span></div>'}).join(""):'<div class="mut">Nenhum alerta importante neste mês.</div>')+'</div>';
   h+='<div class="card"><div class="sh" style="margin-top:0">Como melhorar</div>'+R.slice(0,5).map(function(s){return'<div class="ins t"><i></i><span>'+s+'</span></div>'}).join("")+'</div>';
   h+='<div class="mut" style="font-size:12px;text-align:center;margin:4px 8px 8px">Análise feita no aparelho, com base nos seus lançamentos de receitas e despesas. São sugestões gerais e não substituem um consultor financeiro.</div>';
-  h+='<div style="text-align:center;margin:8px"><button class="btn" onclick="openAi()">🤖 Gerar prompt para IA</button></div>';
+  h+='<div style="text-align:center;margin:8px"><button class="btn" onclick="openAs()">🧠 Assistente financeiro</button> <button class="btn" onclick="openAi()">🤖 Gerar prompt para IA</button></div>';
   $("anBody").innerHTML=h;
   anim(function(){var g=$("anRing");if(g)g.style.strokeDasharray=g.getAttribute("data-l")+" 251.3";document.querySelectorAll("#anBody .bar i").forEach(function(b){b.style.width=b.getAttribute("data-w")+"%"})});
+}
+/* Assistente financeiro (cálculos locais, sem IA externa) */
+var asQ=0,AS_Q=["Quanto posso gastar este mês?","Qual dívida quitar primeiro?","Quais dívidas estão perto de acabar?","Quanto posso reservar?","Como ficam os próximos 90 dias?"];
+function openAs(q){asQ=q||0;asRender();$("asCard").style.display="block"}
+function closeAs(){$("asCard").style.display="none"}
+function asSel(i){asQ=i;asRender()}
+function asMs(m){var a=m.split("-");return new Date(+a[0],+a[1]-1,1).toLocaleDateString("pt-BR",{month:"short"}).replace(".","")}
+function asVar(m){var s=0;tx.forEach(function(x){if(x.t==="out"&&!x.fx&&ymd(x.dt).slice(0,7)===m)s+=x.v});return s}
+function asAvg(n){var m0=curM(),a={inc:0,vr:0,n:0},i,c;for(i=1;i<=n;i++){c=anCalc(mAdd(m0,-i));if(c.inc||c.exp){a.inc+=c.inc;a.vr+=asVar(mAdd(m0,-i));a.n++}}if(a.n){a.inc/=a.n;a.vr/=a.n}return a}
+function asCommit(m){
+  var k=mDiff(curM(),m),me=people()[0].id,it=[];
+  fxs().forEach(function(f){
+    var paid=!!fxPaid(f);
+    if(f.n&&!(k===0&&paid)){var left=f.n-(f.k||0),idx=k-(paid?1:0);if(idx<0||idx>=left)return}
+    it.push({d:f.d,v:f.v});
+  });
+  acp().forEach(function(p){var d=mDiff(p.m,m),n=p.n||1,s=p.s||1;if(d<0||d>n-s)return;var v=purchaseShares(p)[me]||0;if(v>0)it.push({d:p.d,v:v})});
+  return it;
+}
+function asDebts(){
+  var cm=curM(),me=people()[0].id,D=[];
+  fxs().forEach(function(f){if(!f.n)return;var left=f.n-(f.k||0);if(left<=0)return;D.push({d:f.d,v:f.v,left:left,end:mAdd(cm,(fxPaid(f)?1:0)+left-1),bal:f.v*left})});
+  acp().forEach(function(p){var n=p.n||1,s=p.s||1;if(n<=1)return;var last=mAdd(p.m,n-s);if(mDiff(cm,last)<0)return;var from=mDiff(p.m,cm)<0?p.m:cm,left=mDiff(from,last)+1,v=purchaseShares(p)[me]||0;if(v>0)D.push({d:p.d+" ("+p.c+")",v:v,left:left,end:last,bal:v*left})});
+  return D;
+}
+function asModel(){
+  var cm=curM(),now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),a=asAvg(3),cur=anCalc(cm),vs=asVar(cm),vr=a.n?a.vr:vs,inc=Math.max(cur.inc,a.inc);
+  var C=[0,1,2].map(function(i){var m=mAdd(cm,i),it=asCommit(m),t=0;it.forEach(function(x){t+=x.v});return{m:m,it:it,t:t}});
+  var rows=C.map(function(c,i){var v=i===0?Math.max(vr,vs):vr;return{m:c.m,inc:inc,com:c.t,vr:v,out:c.t+v,bal:inc-c.t-v}});
+  return{inc:inc,real:cur.inc>=a.inc,vs:vs,vr:vr,dl:dim-now.getDate()+1,C:C,rows:rows,D:asDebts(),hist:a.n};
+}
+function asBig(t,v,c,s){return'<div class="card"><div class="mut">'+t+'</div><div style="font-size:30px;font-weight:800;color:'+c+';margin:2px 0">'+v+'</div><div class="mut" style="font-size:13px">'+s+'</div></div>'}
+function asRow(a,b,c){return'<div class="cat"><span>'+a+'</span><span'+(c?' class="'+c+'"':'')+'>'+b+'</span></div>'}
+function asNote(t){return'<div class="mut" style="font-size:12px;margin:4px 8px 8px">'+t+'</div>'}
+function asSafe(M){var s=Infinity;M.rows.forEach(function(r){s=Math.min(s,r.bal)});return Math.max(0,s)}
+function asRender(){
+  $("asQs").innerHTML='<select aria-label="Pergunta" onchange="asSel(+this.value)" style="display:block;margin:0 auto;width:min(86%,340px);padding:12px;font-size:16px;text-align:center;text-align-last:center;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)">'+AS_Q.map(function(q,i){return'<option value="'+i+'"'+(i===asQ?" selected":"")+'>'+q+'</option>'}).join("")+'</select>';
+  var M=asModel(),f=function(v){return fmt.format(v)},h="",D=M.D.slice();
+  if(!(M.inc>0)&&asQ!==2&&asQ!==1){$("asBody").innerHTML='<div class="card"><div class="mut">Cadastre suas receitas para eu calcular. Sem elas não sei quanto entra por mês.</div></div>';return}
+  if(asQ===0){
+    var av=M.inc-M.C[0].t-M.vs;
+    h+=av>=0?asBig("Você ainda pode gastar",f(av),"var(--in)","até o fim do mês, cerca de "+f(av/M.dl)+" por dia ("+M.dl+" dias)."):asBig("Você já passou do previsto",f(-av),"var(--out)","Evite novos gastos variáveis neste mês.");
+    h+='<div class="card">'+asRow(M.real?"Receitas do mês":"Renda estimada (média)",f(M.inc),"in")+asRow("Contas fixas e parcelas do mês","− "+f(M.C[0].t),"out")+asRow("Já gasto (variável)","− "+f(M.vs),"out")+asRow("<b>Disponível</b>","<b>"+f(av)+"</b>")+'</div>';
+    h+='<div class="card"><div class="mut">Se quiser guardar 20% da renda ('+f(M.inc*0.2)+'), o limite cai para</div><b style="font-size:20px">'+f(Math.max(0,av-M.inc*0.2))+'</b></div>';
+    h+=asNote("Contas fixas e parcelas contam o mês inteiro, mesmo as já pagas. Se a receita do mês ainda não entrou, uso a média dos últimos 3 meses.");
+  }else if(asQ===1){
+    if(!D.length)h='<div class="card"><div class="mut">Nenhuma dívida parcelada cadastrada. Use contas fixas com número de parcelas ou compras parceladas no Acerto.</div></div>';
+    else{
+      D.sort(function(a,b){return a.bal-b.bal});var t=D[0],sf=asSafe(M);
+      h+=asBig("Comece por",esc(t.d),"var(--ac)","Faltam "+t.left+" parcela(s), "+f(t.bal)+" no total. Ao quitar, libera "+f(t.v)+" por mês.");
+      if(sf>=t.bal&&t.bal>0)h+='<div class="card"><div class="mut">Sua folga segura de '+f(sf)+' cobre essa dívida à vista.</div></div>';
+      h+='<div class="card"><div class="sh" style="margin-top:0">Ordem sugerida (menor saldo primeiro)</div>'+D.map(function(d,i){return asRow((i+1)+". "+esc(d.d)+' <span class="mut" style="font-size:12px">'+d.left+'x '+f(d.v)+'</span>',f(d.bal))}).join("")+'</div>';
+      h+=asNote("Quitar primeiro o menor saldo libera parcelas mais cedo (método bola de neve). O app não conhece juros: se alguma dívida cobra juros altos, como rotativo ou cheque especial, priorize essa.");
+    }
+  }else if(asQ===2){
+    D.sort(function(a,b){return a.left-b.left||a.bal-b.bal});var nr=D.filter(function(d){return d.left<=3});
+    if(!D.length)h='<div class="card"><div class="mut">Nenhuma dívida parcelada cadastrada.</div></div>';
+    else{
+      h+=nr.length?asBig("Terminam em até 3 meses",nr.length+" dívida(s)","var(--in)","Libera "+f(nr.reduce(function(s,d){return s+d.v},0))+" por mês quando acabarem."):asBig("Nenhuma termina em 3 meses",esc(D[0].d),"var(--ac)","A mais próxima termina em "+mLabel(D[0].end)+".");
+      h+='<div class="card">'+D.slice(0,8).map(function(d){return asRow(esc(d.d)+'<div class="mut" style="font-size:12px">Última parcela em '+mLabel(d.end)+'</div>',d.left+" parc. · "+f(d.bal))}).join("")+'</div>';
+    }
+  }else if(asQ===3){
+    var sv=asSafe(M),rc=sv*0.8,mc=M.C[0].t+M.vr;
+    h+=sv>0?asBig("Você pode reservar por mês",f(rc),"var(--in)","Já com 20% de folga sobre o máximo seguro de "+f(sv)+"."):asBig("Sem folga segura agora",f(0),"var(--out)","Nos próximos 3 meses, contas e gastos médios consomem toda a renda.");
+    h+='<div class="card">'+asRow("Meta usual (20% da renda)",f(M.inc*0.2))+asRow("Reserva de emergência ideal (3 a 6 meses)",f(mc*3)+" a "+f(mc*6))+(rc>0?asRow("Tempo para a reserva mínima",Math.ceil(mc*3/rc)+" meses"):"")+'</div>';
+    h+=asNote("Considera o pior dos próximos 3 meses: renda − contas fixas e parcelas − gasto variável médio.");
+  }else{
+    h+='<div class="card"><div class="at p4"><b></b><span class="mut">Entra</span><span class="mut">Sai</span><span class="mut">Sobra</span>'+M.rows.map(function(r){return'<span style="text-transform:capitalize">'+asMs(r.m)+'</span><span class="in">'+f(r.inc)+'</span><span class="out">'+f(r.out)+'</span><b class="'+(r.bal<0?"out":"in")+'">'+f(r.bal)+'</b>'}).join("")+'</div></div>';
+    var tt=M.rows.reduce(function(s,r){return s+r.bal},0),neg=M.rows.filter(function(r){return r.bal<0});
+    h+=asBig("Saldo projetado em 90 dias",f(tt),tt<0?"var(--out)":"var(--in)",neg.length?"Atenção: "+neg.length+" mês(es) fecham no vermelho ("+neg.map(function(r){return mLabel(r.m).split(" ")[0]}).join(", ")+").":"Todos os meses fecham positivos.");
+    var en=M.D.filter(function(d){return mDiff(curM(),d.end)<=2});
+    if(en.length)h+='<div class="card"><div class="sh" style="margin-top:0">Dívidas que terminam no período</div>'+en.map(function(d){return asRow(esc(d.d),mLabel(d.end))}).join("")+'</div>';
+    h+=asNote("Estimativa: renda = maior entre a do mês e a média de 3 meses; gasto variável = média de 3 meses; contas fixas e parcelas conforme o cadastro. Não inclui imprevistos nem 13º/bônus.");
+  }
+  $("asBody").innerHTML=h;
 }
 /* Prompt para IA */
 function openAi(){aiRender();$("aiCard").style.display="flex"}
@@ -1473,6 +1553,8 @@ function aiBuild(n,anon){
   L.push("- Contas fixas: "+f(cur.fx)+"; parcelas: "+f(cur.par));
   var fl=fxs();
   if(fl.length){L.push("");L.push("## Contas fixas/recorrentes");fl.forEach(function(x,j){var rest=x.n?" · parcelas restantes: "+Math.max(0,x.n-(x.k||0)):" · sem fim";L.push("- "+(anon?"Conta "+(j+1)+" ("+x.c+")":x.d+" ("+x.c+")")+": "+f(x.v)+"/mês, dia "+x.day+rest)})}
+  try{var M=asModel();if(M.D.length){L.push("");L.push("## Dívidas parceladas (restantes)");M.D.forEach(function(d,j){L.push("- "+(anon?"Dívida "+(j+1):d.d)+": "+d.left+" parcela(s) de "+f(d.v)+", saldo "+f(d.bal)+", termina em "+d.end)})}
+    L.push("");L.push("## Projeção 90 dias (estimativa do app)");M.rows.forEach(function(r){L.push("- "+r.m+": entra "+f(r.inc)+", sai "+f(r.out)+" (compromissos "+f(r.com)+"), sobra "+f(r.bal))})}catch(e){}
   if(!anon){var big=cur.list.slice().sort(function(a,b){return b.v-a.v}).slice(0,5);if(big.length){L.push("");L.push("## Maiores gastos do mês atual");big.forEach(function(x){L.push("- "+x.d+": "+f(x.v))})}}
   L.push("");L.push("## O que quero");
   L.push("1. Nota de 0 a 100 para minha saúde financeira e justificativa.\n2. Principais riscos e pontos de atenção.\n3. Onde posso cortar gastos, com valores estimados.\n4. Plano de ação para os próximos 3 meses e reserva de emergência ideal.\n5. Diga quais informações adicionais ajudariam na análise.");
