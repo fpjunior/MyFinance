@@ -346,7 +346,7 @@ body{padding:0 0 96px}
 </div>
 <div class="full" id="asCard" style="display:none">
   <div class="fh"><button class="x" onclick="closeAs()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Assistente financeiro</span></div>
-  <div class="ow" id="asQs" style="margin:8px 0 12px"></div>
+  <div id="asQs" style="margin:8px 0 12px;text-align:center"></div>
   <div id="asBody"></div>
 </div>
 <div class="full" id="orCard" style="display:none">
@@ -1495,7 +1495,7 @@ function asRow(a,b,c){return'<div class="cat"><span>'+a+'</span><span'+(c?' clas
 function asNote(t){return'<div class="mut" style="font-size:12px;margin:4px 8px 8px">'+t+'</div>'}
 function asSafe(M){var s=Infinity;M.rows.forEach(function(r){s=Math.min(s,r.bal)});return Math.max(0,s)}
 function asRender(){
-  $("asQs").innerHTML=AS_Q.map(function(q,i){return'<button class="'+(i===asQ?"on":"")+'" onclick="asSel('+i+')">'+q+'</button>'}).join("");
+  $("asQs").innerHTML='<select aria-label="Pergunta" onchange="asSel(+this.value)" style="width:100%;max-width:420px;padding:12px;font-size:16px;text-align:center;text-align-last:center;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)">'+AS_Q.map(function(q,i){return'<option value="'+i+'"'+(i===asQ?" selected":"")+'>'+q+'</option>'}).join("")+'</select>';
   var M=asModel(),f=function(v){return fmt.format(v)},h="",D=M.D.slice();
   if(!(M.inc>0)&&asQ!==2&&asQ!==1){$("asBody").innerHTML='<div class="card"><div class="mut">Cadastre suas receitas para eu calcular. Sem elas não sei quanto entra por mês.</div></div>';return}
   if(asQ===0){
