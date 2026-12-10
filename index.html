@@ -1501,7 +1501,7 @@ function asRender(){
   if(asQ===0){
     var av=M.inc-M.C[0].t-M.vs;
     h+=av>=0?asBig("Você ainda pode gastar",f(av),"var(--in)","até o fim do mês, cerca de "+f(av/M.dl)+" por dia ("+M.dl+" dias)."):asBig("Você já passou do previsto",f(-av),"var(--out)","Evite novos gastos variáveis neste mês.");
-    h+='<div class="card">'+asRow(M.real?"Receitas do mês":"Renda estimada (média)",f(M.inc),"in")+asRow("Contas fixas e parcelas do mês","− "+f(M.C[0].t),"out")+asRow("Já gasto (variável)","− "+f(M.vs),"out")+asRow("<b>Disponível</b>","<b>"+f(av)+"</b>")+'</div>';
+    h+='<div class="card">'+asRow(M.real?"Receitas do mês":"Renda estimada (média)",f(M.inc),"in")+asRow("Contas recorrentes e parcelas do mês","− "+f(M.C[0].t),"out")+asRow("Já gasto (variável)","− "+f(M.vs),"out")+asRow("<b>Disponível</b>","<b>"+f(av)+"</b>")+'</div>';
     h+='<div class="card"><div class="mut">Se quiser guardar 20% da renda ('+f(M.inc*0.2)+'), o limite cai para</div><b style="font-size:20px">'+f(Math.max(0,av-M.inc*0.2))+'</b></div>';
     h+=asNote("Contas recorrentes e parcelas contam o mês inteiro, mesmo as já pagas. Se a receita do mês ainda não entrou, uso a média dos últimos 3 meses.");
   }else if(asQ===1){
