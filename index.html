@@ -179,7 +179,7 @@ body{padding:0 0 96px}
 <input id="lkP" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')lkEnter()"><button class="lkgo" onclick="lkEnter()">Entrar</button>
 <button class="lkbio" id="lkBio" onclick="lkBio()" style="display:none">Entrar com Face ID / biometria</button><div id="lkM"></div></div></div>
 <div id="tab-home"><div class="hero"><div class="top"><h1>Olá! 👋</h1><button class="mb" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false">⋮</button>
-<div class="menu" id="menu" style="display:none"><button onclick="toggleMenu(false);openAs()">🧠 Assistente financeiro</button><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="openBackup()">🗄️ Dados e backup</button><button onclick="toggleMenu(false);openAi()">🤖 Prompt para IA</button></div></div>
+<div class="menu" id="menu" style="display:none"><button onclick="toggleMenu(false);openAs()">🧠 Assistente financeiro</button><button onclick="openSec()">🔒 Segurança</button><button onclick="demoToggle()" id="mDemo">🎭 Modo apresentação</button><button onclick="openRep('ext')">📄 Relatórios em PDF</button><button onclick="toggleMenu(false);openAi()">🤖 Prompt para IA</button></div></div>
 <input type="file" id="acFile" accept=".json,application/json" onchange="acImport(this)" style="display:none">
 <div id="toast" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:80;max-width:92%;background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)"></div>
 <div class="pill" onclick="go('list');document.getElementById('q').focus()">🔍 Pesquisar transações</div></div>
@@ -376,7 +376,7 @@ body{padding:0 0 96px}
   <button class="ghost" id="oiDel" style="display:none;margin-top:8px;color:var(--out)" onclick="oiDel()">Excluir item</button>
 </div></div>
 <div id="demoBar" style="display:none"><span>Modo apresentação · dados fictícios</span><button onclick="demoOff()">Sair</button></div>
-<nav class="nav"><button class="on" data-t="home" onclick="go('home')"><i>🏠</i>Início</button><button data-t="list" onclick="go('list')"><i>🧾</i>Extrato</button><button data-t="stats" onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="openBackup()"><i>🗄️</i>Backup</button></nav>
+<nav class="nav"><button class="on" data-t="home" onclick="go('home')"><i>🏠</i>Início</button><button data-t="list" onclick="go('list')"><i>🧾</i>Extrato</button><button data-t="stats" onclick="go('stats')"><i>📊</i>Estatísticas</button></nav>
 <div class="modal" id="backCard" style="display:none" onclick="if(event.target===this)closeBackup()"><div class="sheet">
   <div class="mh"><span class="t">Banco de dados e backup</span><button class="x" onclick="closeBackup()" aria-label="Fechar">×</button></div>
   <div class="fb">
