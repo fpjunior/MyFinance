@@ -195,7 +195,7 @@ body{padding:0 0 96px}
 
 <div class="acts"><button onclick="openForm('in')"><b>＋</b>Receita</button><button onclick="openForm('out')"><b>−</b>Despesa</button><button class="mic" onclick="voiceStart()" aria-label="Lançar por voz"></button></div>
 <div class="h3">Acesso rápido</div>
-<div class="qa"><button onclick="go('list')"><i>🧾</i>Extrato</button><button onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="newCat()"><i>🏷️</i>Categorias</button><button onclick="openRep('pan')"><i>📄</i>Relatório</button><button onclick="openAc()"><i id="icAc"></i>Acerto</button><button onclick="openAn()"><i id="icAn"></i>Análise</button><button onclick="openOr()"><i id="icOr"></i>Orçamentos</button><button onclick="openBackup()"><i>🗄️</i>Backup</button></div>
+<div class="qa"><button onclick="go('list')"><i>🧾</i>Extrato</button><button onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="newCat()"><i>🏷️</i>Categorias</button><button onclick="openRep('pan')"><i>📄</i>Relatório</button><button onclick="openAc()"><i id="icAc"></i>Acerto</button><button onclick="openAn()"><i id="icAn"></i>Análise</button><button onclick="openOr()"><i id="icOr"></i>Orçamentos</button></div>
 <div class="h3" style="display:flex;justify-content:space-between;align-items:baseline">Contas fixas<a class="lnk" style="font-size:14px" onclick="openFx()">Gerenciar</a></div>
 <div class="card rc"><div id="fxHome"></div></div>
 <div class="h3">Gastos por categoria</div>
@@ -279,7 +279,7 @@ body{padding:0 0 96px}
   <div id="secBody"></div><div class="mut" id="secM" style="margin-top:10px"></div>
 </div></div>
 <div class="full" id="acCard" style="display:none">
-  <div class="fh"><button class="x" onclick="closeAc()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Acerto do mês</span><div style="position:relative;margin-left:auto" id="acMenuW"><button class="mb" style="color:var(--tx);margin:0 -12px 0 4px" onclick="acMenuT()" aria-label="Mais opções" aria-expanded="false" id="acMb">⋮</button><div class="menu" id="acMenu" style="display:none;top:40px"><button onclick="acMenuT(false);openPeople()">Pessoas e cartões</button><button onclick="acMenuT(false);acExport()">Exportar acerto</button><button onclick="acMenuT(false);$('acFile').click()">Importar acerto</button></div></div></div>
+  <div class="fh"><button class="x" onclick="closeAc()" aria-label="Voltar" style="font-size:28px;padding:0 12px 0 0">‹</button><span class="t">Acerto do mês</span><div style="position:relative;margin-left:auto" id="acMenuW"><button class="mb" style="color:var(--tx);margin:0 -12px 0 4px" onclick="acMenuT()" aria-label="Mais opções" aria-expanded="false" id="acMb">⋮</button><div class="menu" id="acMenu" style="display:none;top:40px"><button onclick="acMenuT(false);openPeople()">Pessoas e cartões</button><button onclick="acMenuT(false);acExport()">Exportar acerto</button><button onclick="acMenuT(false);$('acFile').click()">Importar acerto</button><button onclick="acMenuT(false);openBackup()">Backup e restaurar</button></div></div></div>
   <div class="mn acmn"><button onclick="acMove(-1)" aria-label="Mês anterior">‹</button><b id="acMon" class="mpill"></b><button onclick="acMove(1)" aria-label="Próximo mês">›</button><button class="gpill" id="acGB" onclick="acChartTog()" aria-pressed="false">Gráfico</button></div>
   <div id="acChart" class="chw" style="display:none"></div>
   <div id="acBody"></div>
