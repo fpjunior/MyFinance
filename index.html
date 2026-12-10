@@ -265,6 +265,7 @@ body{padding:0 0 96px}
   <button class="add" id="fxBtn" onclick="fxSave()">Adicionar conta recorrente</button>
   <div class="sh" id="fxTot"></div>
   <div id="fxList"></div>
+  <div class="chw" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="sh">Previsão das contas (próximos 6 meses)</span><button class="gpill" onclick="fxGraficoTog()">Gráfico</button></div><div id="fxGrafico" class="chw" style="display:none"></div></div>
 </div></div>
 <div class="modal" id="aiCard" style="display:none" onclick="if(event.target===this)closeAi()"><div class="sheet">
   <div class="mh"><span class="t">Prompt para IA</span><button class="x" onclick="closeAi()" aria-label="Fechar">×</button></div>
@@ -720,7 +721,7 @@ function fxDayClamp(el){var v=el.value.replace(/\D/g,"").slice(0,2);if(v!==""&&+
 function fxCatChange(){var s=$("fxc").value==="__new";$("fxnc").style.display=s?"flex":"none";if(s)$("fxnn").focus()}
 function fxAddCat(){var n=$("fxnn").value.trim();if(!n)return;var m=CATS.out.concat(cust.out).filter(function(c){return c.toLowerCase()===n.toLowerCase()})[0];if(!m){cust.out.push(n);m=n;save()}$("fxnn").value="";fxCats();$("fxc").value=m}
 function fxReset(){fxEditId=null;fxAsk=null;$("fxd").value="";$("fxv").value="";$("fxday").value="";$("fxn").value="";$("fxk").value="";$("fxBtn").textContent="Adicionar conta recorrente";$("fxTitle").textContent="Contas recorrentes"}
-function openFx(){fxCats();fxReset();renderFx();$("fxCard").style.display="flex"}
+function openFx(){fxCats();fxReset();renderFx();renderFxGrafico();$("fxCard").style.display="flex"}
 function closeFx(){$("fxCard").style.display="none"}
 function fxSave(){
   var d=$("fxd").value.trim(),v=parseFloat($("fxv").value),day=parseInt($("fxday").value,10);
@@ -735,6 +736,42 @@ function fxEdit(id){var f=fxs().filter(function(x){return x.id===id})[0];if(!f)r
 function fxDel(id,c){if(!c){fxAsk=id;renderFx();return}cust.fx=fxs().filter(function(x){return x.id!==id});fxAsk=null;save();renderFx()}
 function fxPay(id){var f=fxs().filter(function(x){return x.id===id})[0];if(!f||fxPaid(f))return;var q=(f.k||0)+1,hi=!!f.n;if(hi&&q>f.n)return;tx.unshift({id:Date.now(),t:"out",d:hi?f.d+" ("+q+"/"+f.n+")":f.d,v:f.v,c:f.c,dt:new Date().toISOString(),fx:f.id,fm:curM(),fk:hi?q:0});if(hi)f.k=q;save();render()}
 function fxUndo(id){var m=curM(),t=tx.filter(function(x){return x.fx===id&&x.fm===m})[0],f=fxs().filter(function(x){return x.id===id})[0];if(t&&t.fk&&f)f.k=Math.max(0,(f.k||0)-1);tx=tx.filter(function(x){return!(x.fx===id&&x.fm===m)});save();render()}
+
+/* Contas recorrentes: gráfico de previsão igual ao acerto */
+var fxGraficoOpen=false;
+function fxGraficoTog(){fxGraficoOpen=!fxGraficoOpen;$("fxGrafico").style.display=fxGraficoOpen?"block":"none";if(fxGraficoOpen)renderFxGrafico();}
+function fxProjecao(meses){
+  meses = meses || 6;
+  var cm = curM(), proj = {};
+  for(var i=1;i<=meses;i++){var alvo = mAdd(cm,i);proj[alvo] = 0;}
+  fxs().forEach(function(f){
+    var n = f.n || 0, k = f.k || 0;
+    var restantes = n ? Math.max(0, n - k) : 999; // 0 = sem fim
+    if(restantes <= 0) return;
+    for(var i=1;i<=meses;i++){
+      var alvo = mAdd(cm,i);
+      if(restantes >= i) proj[alvo] += f.v;
+    }
+  });
+  return proj;
+}
+function renderFxGrafico(){
+  var proj = fxProjecao(6);
+  var mesesNomes = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var T=[],mx=1;
+  for(var i=1;i<=6;i++){
+    var mes = mAdd(curM(),i);
+    var v = proj[mes]||0;
+    T.push({k:mes,v:v});
+    mx = Math.max(mx,v);
+  }
+  var NM = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+  var el = $("fxGrafico");
+  el.innerHTML = '<div class="chs">'+T.map(function(t){
+    var p = t.k.split("-");
+    return '<button class="nbar" aria-label="'+mLabel(t.k)+": "+fmt.format(t.v)+'" style="pointer-events:none"><span class="nv">'+shortN(t.v)+'</span><span class="nc"><i style="height:'+(t.v>0?Math.max(t.v/mx*100,4)+"%":"4px")+'"></i></span><span class="nl">'+NM[+p[1]-1]+" "+p[0].slice(2)+'</span></button>';
+  }).join("")+'</div>';
+}
 /* Gastos por categoria (mês a mês) */
 var gcOff=0,gcKeys=[],GI={"Alimentação":"🍽️","Moradia":"🏠","Transporte":"🚗","Lazer":"🎬","Saúde":"🩺","Outros":"🔳"};
 function gcSet(o){gcOff=o;renderGc()}
