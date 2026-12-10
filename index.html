@@ -751,7 +751,22 @@ function fxUndo(id){var m=curM(),t=tx.filter(function(x){return x.fx===id&&x.fm=
 var fxTab="fixas";
 function fxSetTab(tab){fxTab=tab;$("fxFixas").style.display=tab==="fixas"?"block":"none";$("fxFaturas").style.display=tab==="faturas"?"block":"none";document.querySelectorAll("#fxCard .fx-tab").forEach(function(b){b.className=b.getAttribute("data-tab")===tab?"fx-tab on":"fx-tab"});if(tab==="faturas")renderFxFaturas();else renderFx();}
 function renderFxFaturas(){
-  var proj=pcProjecao(3),cm=curM(),mesesNomes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],h="",algum=false;
+  var proj=pcProjecao(3),cm=curM(),mesesNomes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"],h="",algum=false,T=[],mx=1;
+  for(var i=1;i<=3;i++){
+    var mes=mAdd(cm,i),a=mes.split("-"),label=mesesNomes[+a[1]-1]+" "+a[0];
+    var cs=cards();if(!cs.length)cs=["Cartão 1"];
+    var totMes=0,temMes=false;
+    cs.forEach(function(c){
+      var itens=proj[mes][c]||[];
+      if(!itens.length)return;
+      temMes=true;algum=true;
+      totMes+=itens.reduce(function(s,x){return s+x.v;},0);
+    });
+    T.push({k:mes,v:totMes});mx=Math.max(mx,totMes);
+  }
+  // Gráfico estilo acerto (barras por mês)
+  var NM=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+  h+='<div class="chw"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="sh">Previsão das faturas (próximos 3 meses)</span><button class="gpill" onclick="fxChartTog()" aria-pressed="'+(fxChartOpen?"true":"false")+'">Gráfico</button></div><div id="fxChart" class="chw" style="display:'+(fxChartOpen?"block":"none")+'"></div></div>';
   for(var i=1;i<=3;i++){
     var mes=mAdd(cm,i),a=mes.split("-"),label=mesesNomes[+a[1]-1]+" "+a[0];
     var cs=cards();if(!cs.length)cs=["Cartão 1"];
@@ -777,7 +792,12 @@ function renderFxFaturas(){
   }
   if(!algum)h+='<div class="mut" style="padding:16px 0;text-align:center">Não há faturas projetadas para os próximos 3 meses. Lance compras no Acerto primeiro.</div>';
   $("fxFaturasBody").innerHTML=h;
+  renderFxChart(T,mx,NM);
 }
+var fxChartOpen=false;
+function fxChartTog(){fxChartOpen=!fxChartOpen;$("fxChart").style.display=fxChartOpen?"block":"none";if(fxChartOpen){var proj=pcProjecao(3),T=[],mx=1;for(var i=1;i<=3;i++){var mes=mAdd(curM(),i),tot=0;cards().forEach(function(c){tot+=(proj[mes][c]||[]).reduce(function(s,x){return s+x.v;},0);});T.push({k:mes,v:tot});mx=Math.max(mx,tot);}renderFxChart(T,mx,["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"]);}}
+function renderFxChart(T,mx,NM){
+  var el=$("fxChart");el.innerHTML='<div class="chs">'+T.map(function(t){var p=t.k.split("-"),on=false;return'<button class="nbar" aria-label="'+mLabel(t.k)+": "+fmt.format(t.v)+'" style="pointer-events:none"><span class="nv">'+shortN(t.v)+'</span><span class="nc"><i style="height:'+(t.v>0?Math.max(t.v/mx*100,4)+"%":"4px")+'"></i></span><span class="nl">'+NM[+p[1]-1]+" "+p[0].slice(2)+'</span></button>'}).join("")+'</div>';}
 function fxAddContaFatura(cartao,mes,valor,dia){
   var ja=fxs().some(function(f){return f.cartao===cartao&&f.mesFatura===mes});if(ja){toast("Essa fatura já é uma conta.");return;}
   var d="Fatura "+cartao+" · "+mLabel(mes);
