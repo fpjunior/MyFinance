@@ -195,7 +195,7 @@ body{padding:0 0 96px}
 
 <div class="acts"><button onclick="openForm('in')"><b>＋</b>Receita</button><button onclick="openForm('out')"><b>−</b>Despesa</button><button class="mic" onclick="voiceStart()" aria-label="Lançar por voz"></button></div>
 <div class="h3">Acesso rápido</div>
-<div class="qa"><button onclick="go('list')"><i>🧾</i>Extrato</button><button onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="newCat()"><i>🏷️</i>Categorias</button><button onclick="openRep('pan')"><i>📄</i>Relatório</button><button onclick="openAc()"><i id="icAc"></i>Acerto</button><button onclick="openAn()"><i id="icAn"></i>Análise</button><button onclick="openOr()"><i id="icOr"></i>Orçamentos</button><button onclick="openBackup()"><i>🗄️</i>Backup</button></div>
+<div class="qa"><button onclick="go('list')"><i>🧾</i>Extrato</button><button onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="newCat()"><i>🏷️</i>Categorias</button><button onclick="openRep('pan')"><i>📄</i>Relatório</button><button onclick="openAc()"><i id="icAc"></i>Acerto</button><button onclick="openAn()"><i id="icAn"></i>Análise</button><button onclick="openOr()"><i id="icOr"></i>Orçamentos</button><button onclick="openPc()"><i>📋</i>Próximas faturas</button><button onclick="openBackup()"><i>🗄️</i>Backup</button></div>
 <div class="h3" style="display:flex;justify-content:space-between;align-items:baseline">Contas fixas<a class="lnk" style="font-size:14px" onclick="openFx()">Gerenciar</a></div>
 <div class="card rc"><div id="fxHome"></div></div>
 <div class="h3">Gastos por categoria</div>
@@ -283,6 +283,11 @@ body{padding:0 0 96px}
   <div class="mn acmn"><button onclick="acMove(-1)" aria-label="Mês anterior">‹</button><b id="acMon" class="mpill"></b><button onclick="acMove(1)" aria-label="Próximo mês">›</button><button class="gpill" id="acGB" onclick="acChartTog()" aria-pressed="false">Gráfico</button></div>
   <div id="acChart" class="chw" style="display:none"></div>
   <div id="acBody"></div>
+</div>
+<div class="full" id="pcCard" style="display:none">
+  <div class="fh"><button class="x" onclick="closePc()">‹</button><span class="t">Próximas faturas</span></div>
+  <div class="mut" style="margin-bottom:10px">Projeção das faturas de cartão para os próximos meses, com base nas compras já lançadas no Acerto.</div>
+  <div id="pcBody"></div>
 </div>
 <div class="modal up" id="ppF" style="display:none" onclick="if(event.target===this)closePeople()"><div class="sheet">
   <div class="mh"><span class="t">Pessoas envolvidas no acerto</span><button class="x" onclick="closePeople()" aria-label="Fechar">×</button></div>
@@ -1038,7 +1043,7 @@ function acpSave(){
   if(acE!==null){var p=acp().filter(function(x){return x.id===acE})[0];
     if(p){var cur=(p.s||1)+mDiff(p.m,acM);p.d=d;p.v=v;p.c=cpSel;p.o=coSel;if(S.sh)p.sh=S.sh;else delete p.sh;p.n=n;if(n===1)p.s=1;else if(k!==cur){p.m=acM;p.s=k}}}
   else{if(!acDupOk&&acpDup(cpSel,d,v)){acDupOk=true;$("apM").textContent="⚠ Já existe uma compra igual neste mês e cartão. Toque em Salvar de novo para lançar mesmo assim.";return}acp().push((function(){var z={id:Date.now(),m:acM,c:cpSel,d:d,v:v,n:n,s:k,o:coSel};if(S.sh)z.sh=S.sh;return z})());acDupOk=false}
-  save();closeAcp();renderAc();
+  save();closeAcp();renderAc();renderPc();
 }
 function openAcb(id){
   acBE=id||null;var b=id?acb().filter(function(x){return x.id===id})[0]:null;
@@ -1253,6 +1258,90 @@ function renderAc(){
   cards().forEach(function(c){h+=acCardBlock(c,r)});
   $("acBody").innerHTML=h+acHouseBlock(r);
 }
+
+/* Próximas faturas: projeção de cartões para os próximos meses */
+var pcMeses = 6;
+function pcProjecao(meses){
+  meses = meses || pcMeses;
+  var cm = curM(), proj = {};
+  for(var i=1;i<=meses;i++){
+    var alvo = mAdd(cm,i);
+    proj[alvo] = {};
+    cards().forEach(function(c){proj[alvo][c] = [];});
+  }
+  acp().forEach(function(p){
+    var n = p.n || 1, s = p.s || 1;
+    for(var k=0;k<n;k++){
+      var mesParcela = mAdd(p.m,k);
+      var d = mDiff(cm, mesParcela);
+      if(d >= 1 && d <= meses){
+        var sh = purchaseShares(p);
+        Object.keys(sh).forEach(function(owner){
+          if(!proj[mesParcela][p.c]) proj[mesParcela][p.c] = [];
+          proj[mesParcela][p.c].push({id:p.id, d:p.d, v:sh[owner], n:n, parcela:s+k, owner:owner, c:p.c});
+        });
+      }
+    }
+  });
+  return proj;
+}
+function pcMediaCartao(cartao, meses){
+  meses = meses || 3;
+  var cm = curM(), totais = {};
+  for(var i=0;i<meses;i++){var alvo = mAdd(cm,-i);totais[alvo] = 0;}
+  acp().forEach(function(p){
+    if(p.c !== cartao) return;
+    var n = p.n || 1, s = p.s || 1;
+    for(var k=0;k<n;k++){
+      var mesParcela = mAdd(p.m,k);
+      if(totais[mesParcela] !== undefined) totais[mesParcela] += p.v;
+    }
+  });
+  var vals = Object.values(totais);
+  if(!vals.length) return 0;
+  var soma = vals.reduce(function(a,b){return a+b;},0);
+  return soma / vals.length;
+}
+function openPc(){pcMeses = 6; renderPc(); $("pcCard").style.display = "block";}
+function closePc(){$("pcCard").style.display = "none";}
+function renderPc(){
+  var proj = pcProjecao(pcMeses);
+  var cm = curM();
+  var mesesNomes = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var h = "";
+  for(var i=1;i<=pcMeses;i++){
+    var mes = mAdd(cm,i);
+    var a = mes.split("-");
+    var label = mesesNomes[+a[1]-1] + " " + a[0];
+    h += '<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:16px">' + esc(label) + '</b><button class="pay" style="font-size:13px;padding:6px 10px" onclick="lancarMes(\'' + mes + '\')">+ Lançar compra</button></div>';
+    var cs = cards();
+    if(!cs.length) cs = ["Cartão 1"];
+    var algum = false;
+    cs.forEach(function(c){
+      var itens = proj[mes][c] || [];
+      if(!itens.length) return;
+      algum = true;
+      var tot = itens.reduce(function(s,x){return s+x.v;},0);
+      var media = pcMediaCartao(c, 3);
+      var acima = media > 0 && tot > media * 1.2;
+      h += '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span><b>' + esc(c) + '</b></span><span style="font-weight:700">' + fmt.format(tot) + '</span>' + (acima ? '<span class="out" style="font-size:12px">⚠ acima da média (' + fmt.format(Math.round(media)) + ')</span>' : '') + '</div>';
+      h += '<div style="max-height:200px;overflow-y:auto;margin:4px 0 0;padding-left:8px;border-left:3px solid var(--bd)">';
+      itens.forEach(function(x){
+        var dono = people().filter(function(p){return p.id === x.owner})[0];
+        var donoLabel = dono ? dono.n : (x.owner === "D" ? "½" : x.owner);
+        h += '<div class="tx" style="padding:6px 0;font-size:14px"><div class="d" style="gap:6px"><b>' + esc(x.d) + '</b><span class="mut">Parcela ' + x.parcela + "/" + x.n + " · " + esc(donoLabel) + '</span></div><span class="out">' + fmt.format(x.v) + '</span><button class="x" style="font-size:13px" onclick="editarCompraMes(\'' + x.id + '\', \'' + mes + '\')">✎</button></div>';
+      });
+      h += '</div></div>';
+    });
+    if(!algum){
+      h += '<div class="mut" style="padding:12px 0;text-align:center">Sem faturas projetadas para este mês.</div>';
+    }
+    h += '</div>';
+  }
+  $("pcBody").innerHTML = h;
+}
+function lancarMes(mes){acM = mes; openAcp2(cards()[0]); toast("Lançando para " + mLabel(mes));}
+function editarCompraMes(id, mes){acM = mes; openAcp2(null, id);}
 /* Lançamento por voz (reconhecimento de fala do navegador) */
 SP.mic='<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>';
 document.querySelectorAll(".mic").forEach(function(e){e.innerHTML=sv(SP.mic,22)});document.querySelectorAll(".pulse").forEach(function(e){e.innerHTML=sv(SP.mic,28)});
