@@ -196,7 +196,7 @@ body{padding:0 0 96px}
 <div class="acts"><button onclick="openForm('in')"><b>＋</b>Receita</button><button onclick="openForm('out')"><b>−</b>Despesa</button><button class="mic" onclick="voiceStart()" aria-label="Lançar por voz"></button></div>
 <div class="h3">Acesso rápido</div>
 <div class="qa"><button onclick="go('list')"><i>🧾</i>Extrato</button><button onclick="go('stats')"><i>📊</i>Estatísticas</button><button onclick="newCat()"><i>🏷️</i>Categorias</button><button onclick="openRep('pan')"><i>📄</i>Relatório</button><button onclick="openAc()"><i id="icAc"></i>Acerto</button><button onclick="openAn()"><i id="icAn"></i>Análise</button><button onclick="openOr()"><i id="icOr"></i>Orçamentos</button></div>
-<div class="h3" style="display:flex;justify-content:space-between;align-items:baseline">Contas fixas<a class="lnk" style="font-size:14px" onclick="openFx()">Gerenciar</a></div>
+<div class="h3" style="display:flex;justify-content:space-between;align-items:baseline">Contas recorrentes<a class="lnk" style="font-size:14px" onclick="openFx()">Gerenciar</a></div>
 <div class="card rc"><div id="fxHome"></div></div>
 <div class="h3">Gastos por categoria</div>
 <div class="card rc gc"><div class="gch" id="gch"></div><div class="mut" id="gtl" style="margin-top:16px"></div><div class="gt" id="gtv"></div><div id="gcl"></div></div>
@@ -254,15 +254,15 @@ body{padding:0 0 96px}
   <div class="mut" id="rmsg" style="margin-top:8px"></div>
 </div></div>
 <div class="modal" id="fxCard" style="display:none" onclick="if(event.target===this)closeFx()"><div class="sheet">
-  <div class="mh"><span class="t" id="fxTitle">Contas fixas</span><button class="x" onclick="closeFx()" aria-label="Fechar">×</button></div>
+  <div class="mh"><span class="t" id="fxTitle">Contas recorrentes</span><button class="x" onclick="closeFx()" aria-label="Fechar">×</button></div>
   <div class="mut" style="margin:6px 0 12px">Despesas que se repetem todo mês. Elas aparecem no Início para você marcar como pagas.</div>
   <input id="fxd" placeholder="Nome (ex.: Aluguel)" maxlength="40">
   <div class="row"><input id="fxv" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor (R$)"><input id="fxday" type="number" inputmode="numeric" min="1" max="31" placeholder="Dia do vencimento" oninput="fxDayClamp(this)"></div>
   <div class="row"><input id="fxn" type="number" inputmode="numeric" min="1" max="600" placeholder="Total de parcelas"><input id="fxk" type="number" inputmode="numeric" min="0" placeholder="Parcelas já pagas"></div>
-  <div class="mut" style="margin:-4px 0 10px;font-size:12px">Deixe as parcelas em branco para contas fixas sem fim.</div>
+  <div class="mut" style="margin:-4px 0 10px;font-size:12px">Deixe as parcelas em branco para contas recorrentes sem fim.</div>
   <select id="fxc" onchange="fxCatChange()"></select>
   <div class="newc" id="fxnc" style="display:none"><input id="fxnn" placeholder="Nome da nova categoria" maxlength="24"><button class="add" onclick="fxAddCat()">Salvar</button></div>
-  <button class="add" id="fxBtn" onclick="fxSave()">Adicionar conta fixa</button>
+  <button class="add" id="fxBtn" onclick="fxSave()">Adicionar conta recorrente</button>
   <div class="sh" id="fxTot"></div>
   <div id="fxList"></div>
 </div></div>
@@ -333,7 +333,7 @@ body{padding:0 0 96px}
   <div class="row"><button class="ghost" onclick="voiceStop()">Terminar</button><button class="add" onclick="voiceText()">Lançar</button></div>
 </div></div>
 <div class="modal up" id="fxpF" style="display:none" onclick="if(event.target===this)closeFxp()"><div class="sheet">
-  <div class="mh"><span class="t">Pagar conta fixa</span><button class="x" onclick="closeFxp()" aria-label="Fechar">×</button></div>
+  <div class="mh"><span class="t">Pagar conta recorrente</span><button class="x" onclick="closeFxp()" aria-label="Fechar">×</button></div>
   <div id="fxpD" style="margin:10px 0 12px;font-weight:600"></div>
   <label class="ck"><input type="checkbox" id="fxpC" checked> Descontar do saldo em tela</label>
   <div class="mut" style="margin:0 0 14px;font-size:12px">Desmarque se essa conta não deve sair do saldo que você acompanha aqui. O pagamento continua no Extrato e nas estatísticas.</div>
@@ -698,7 +698,7 @@ function genPdf(){
   var fn=(pan?"panorama-":"extrato-")+ymd(new Date())+".pdf",ab=doc.output("arraybuffer");
   saveFile(fn,ab,"application/pdf").then(function(){mg("PDF pronto!")},function(){mg("Não foi possível salvar o PDF.")});
 }
-/* Contas fixas (recorrentes) */
+/* Contas recorrentes */
 var fxEditId=null,fxAsk=null;
 function fxs(){return cust.fx||(cust.fx=[])}
 function curM(){return ymd(new Date()).slice(0,7)}
@@ -711,7 +711,7 @@ function renderFx(){
   l.forEach(function(f){tot+=f.v;if(!fxPaid(f))rest+=f.v});
   var h=l.map(function(f){var p=fxPaid(f),d=fxDue(f),late=!p&&td>d;
     return'<div class="tx"><div class="d"><b>'+esc(f.d)+'</b><span class="'+(late?"out":"mut")+'">'+(p?"\u2713 Paga":(late?"Venceu dia ":"Vence dia ")+d)+fxTag(f)+'</span></div><span class="out">'+fmt.format(f.v)+'</span>'+(p?'<button class="x" style="font-size:13px" onclick="fxUndo('+f.id+')">Desfazer</button>':'<button class="pay" onclick="fxPay('+f.id+')">Pagar</button>')+'</div>'}).join("");
-  $("fxHome").innerHTML=l.length?'<div class="mut" style="margin-bottom:4px">'+(rest>0?"A pagar este mês: "+fmt.format(rest)+" de "+fmt.format(tot):"Tudo pago este mês")+'</div>'+'<div style="max-height:264px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px">'+h+'</div>'+(l.length>4?'<div class="mut" style="font-size:12px;text-align:center;margin-top:6px">Role para ver todas ('+l.length+')</div>':''):'<div class="mut">Cadastre suas despesas recorrentes e acompanhe o que falta pagar.</div><button class="ghost" style="margin-top:10px" onclick="openFx()">Adicionar conta fixa</button>';
+  $("fxHome").innerHTML=l.length?'<div class="mut" style="margin-bottom:4px">'+(rest>0?"A pagar este mês: "+fmt.format(rest)+" de "+fmt.format(tot):"Tudo pago este mês")+'</div>'+'<div style="max-height:264px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -4px;padding:0 4px">'+h+'</div>'+(l.length>4?'<div class="mut" style="font-size:12px;text-align:center;margin-top:6px">Role para ver todas ('+l.length+')</div>':''):'<div class="mut">Cadastre suas despesas recorrentes e acompanhe o que falta pagar.</div><button class="ghost" style="margin-top:10px" onclick="openFx()">Adicionar conta recorrente</button>';
   $("fxTot").textContent=l.length?"Total mensal: "+fmt.format(tot):"";
   $("fxList").innerHTML=fxs().slice().sort(function(a,b){return a.day-b.day}).map(function(f){return'<div class="tx"><div class="d"><b>'+esc(f.d)+'</b><span class="mut">Todo dia '+f.day+' · '+esc(f.c)+(f.n?" · "+(f.k||0)+"/"+f.n+" pagas":"")+'</span>'+(f.n?'<div class="bar" style="height:5px;margin:6px 0 0"><i style="width:'+Math.min(100,Math.round((f.k||0)/f.n*100))+'%;background:var(--ac)"></i></div>':'')+'</div><span class="out">'+fmt.format(f.v)+'</span>'+(fxDone(f)?'<span class="mut" style="font-size:12px">Quitada</span>':fxPaid(f)?'<button class="x" style="font-size:13px" onclick="fxUndo('+f.id+')">Desfazer</button>':'<button class="pay" onclick="fxPay('+f.id+')">Pagar</button>')+'<button class="x" onclick="fxEdit('+f.id+')" aria-label="Editar">✎</button>'+(fxAsk===f.id?'<button class="x out" style="font-size:13px" onclick="fxDel('+f.id+',1)">Excluir?</button>':'<button class="x" onclick="fxDel('+f.id+')" aria-label="Remover">×</button>')+'</div>'}).join("");
 }
@@ -719,7 +719,7 @@ function fxCats(){$("fxc").innerHTML=CATS.out.concat(cust.out).map(function(c){r
 function fxDayClamp(el){var v=el.value.replace(/\D/g,"").slice(0,2);if(v!==""&&+v>31)v="31";if(v!==""&&+v<1)v="";el.value=v}
 function fxCatChange(){var s=$("fxc").value==="__new";$("fxnc").style.display=s?"flex":"none";if(s)$("fxnn").focus()}
 function fxAddCat(){var n=$("fxnn").value.trim();if(!n)return;var m=CATS.out.concat(cust.out).filter(function(c){return c.toLowerCase()===n.toLowerCase()})[0];if(!m){cust.out.push(n);m=n;save()}$("fxnn").value="";fxCats();$("fxc").value=m}
-function fxReset(){fxEditId=null;fxAsk=null;$("fxd").value="";$("fxv").value="";$("fxday").value="";$("fxn").value="";$("fxk").value="";$("fxBtn").textContent="Adicionar conta fixa";$("fxTitle").textContent="Contas fixas"}
+function fxReset(){fxEditId=null;fxAsk=null;$("fxd").value="";$("fxv").value="";$("fxday").value="";$("fxn").value="";$("fxk").value="";$("fxBtn").textContent="Adicionar conta recorrente";$("fxTitle").textContent="Contas recorrentes"}
 function openFx(){fxCats();fxReset();renderFx();$("fxCard").style.display="flex"}
 function closeFx(){$("fxCard").style.display="none"}
 function fxSave(){
@@ -731,7 +731,7 @@ function fxSave(){
   else fxs().push({id:Date.now(),d:d,v:v,c:$("fxc").value,day:day,n:n,k:k});
   save();fxReset();renderFx();
 }
-function fxEdit(id){var f=fxs().filter(function(x){return x.id===id})[0];if(!f)return;fxEditId=id;fxAsk=null;$("fxd").value=f.d;$("fxv").value=f.v;$("fxday").value=f.day;$("fxn").value=f.n||"";$("fxk").value=f.n?(f.k||0):"";fxCats();$("fxc").value=f.c;$("fxBtn").textContent="Salvar alterações";$("fxTitle").textContent="Editar conta fixa";renderFx()}
+function fxEdit(id){var f=fxs().filter(function(x){return x.id===id})[0];if(!f)return;fxEditId=id;fxAsk=null;$("fxd").value=f.d;$("fxv").value=f.v;$("fxday").value=f.day;$("fxn").value=f.n||"";$("fxk").value=f.n?(f.k||0):"";fxCats();$("fxc").value=f.c;$("fxBtn").textContent="Salvar alterações";$("fxTitle").textContent="Editar conta recorrente";renderFx()}
 function fxDel(id,c){if(!c){fxAsk=id;renderFx();return}cust.fx=fxs().filter(function(x){return x.id!==id});fxAsk=null;save();renderFx()}
 function fxPay(id){var f=fxs().filter(function(x){return x.id===id})[0];if(!f||fxPaid(f))return;var q=(f.k||0)+1,hi=!!f.n;if(hi&&q>f.n)return;tx.unshift({id:Date.now(),t:"out",d:hi?f.d+" ("+q+"/"+f.n+")":f.d,v:f.v,c:f.c,dt:new Date().toISOString(),fx:f.id,fm:curM(),fk:hi?q:0});if(hi)f.k=q;save();render()}
 function fxUndo(id){var m=curM(),t=tx.filter(function(x){return x.fx===id&&x.fm===m})[0],f=fxs().filter(function(x){return x.id===id})[0];if(t&&t.fk&&f)f.k=Math.max(0,(f.k||0)-1);tx=tx.filter(function(x){return!(x.fx===id&&x.fm===m)});save();render()}
@@ -1367,7 +1367,7 @@ function closeVoice(){
   vRec=null;
   $("voiceCard").style.display="none";
 }
-/* Pagar conta fixa: debitar ou não do saldo */
+/* Pagar conta recorrente: debitar ou não do saldo */
 var fxpId=null;
 function fxPay(id){
   var f=fxs().filter(function(x){return x.id===id})[0];if(!f||fxPaid(f))return;
@@ -1444,7 +1444,7 @@ function renderAn(){
   if(rate!==null&&rate>=0&&rate<0.1)A.push("Sobrou apenas "+Math.round(rate*100)+"% da renda. Uma meta comum é guardar cerca de 20%.");
   if(top&&c.cats.length>1&&c.by[top]/c.exp>0.4)A.push(top+" concentra "+Math.round(c.by[top]/c.exp*100)+"% dos seus gastos.");
   if(c.inc>0&&need/c.inc>0.6)A.push("Moradia, saúde, transporte e alimentação usam "+Math.round(need/c.inc*100)+"% da renda. O ideal costuma ficar em até 50% a 60%.");
-  if(c.inc>0&&commit/c.inc>0.4)A.push("Contas fixas e parcelas comprometem "+Math.round(commit/c.inc*100)+"% da renda.");
+  if(c.inc>0&&commit/c.inc>0.4)A.push("Contas recorrentes e parcelas comprometem "+Math.round(commit/c.inc*100)+"% da renda.");
   if(!isNow&&p.exp>0&&c.exp>p.exp*1.15){var up=c.cats.map(function(k){return[k,c.by[k]-(p.by[k]||0)]}).sort(function(a,b){return b[1]-a[1]})[0];A.push("Os gastos subiram "+Math.round((c.exp/p.exp-1)*100)+"% em relação a "+mLabel(pm)+". O maior aumento foi em "+up[0]+" (+"+m(up[1])+").")}
   if(isNow&&c.exp>0&&c.inc>0&&proj>c.inc)A.push("No ritmo atual, você deve fechar o mês com cerca de "+m(proj)+" em gastos, acima das receitas já lançadas.");
   if(top&&c.exp>0)R.push("Reduzir 10% de "+top+" libera "+m(c.by[top]*0.1)+" por mês, ou "+m(c.by[top]*1.2)+" por ano.");
@@ -1503,9 +1503,9 @@ function asRender(){
     h+=av>=0?asBig("Você ainda pode gastar",f(av),"var(--in)","até o fim do mês, cerca de "+f(av/M.dl)+" por dia ("+M.dl+" dias)."):asBig("Você já passou do previsto",f(-av),"var(--out)","Evite novos gastos variáveis neste mês.");
     h+='<div class="card">'+asRow(M.real?"Receitas do mês":"Renda estimada (média)",f(M.inc),"in")+asRow("Contas fixas e parcelas do mês","− "+f(M.C[0].t),"out")+asRow("Já gasto (variável)","− "+f(M.vs),"out")+asRow("<b>Disponível</b>","<b>"+f(av)+"</b>")+'</div>';
     h+='<div class="card"><div class="mut">Se quiser guardar 20% da renda ('+f(M.inc*0.2)+'), o limite cai para</div><b style="font-size:20px">'+f(Math.max(0,av-M.inc*0.2))+'</b></div>';
-    h+=asNote("Contas fixas e parcelas contam o mês inteiro, mesmo as já pagas. Se a receita do mês ainda não entrou, uso a média dos últimos 3 meses.");
+    h+=asNote("Contas recorrentes e parcelas contam o mês inteiro, mesmo as já pagas. Se a receita do mês ainda não entrou, uso a média dos últimos 3 meses.");
   }else if(asQ===1){
-    if(!D.length)h='<div class="card"><div class="mut">Nenhuma dívida parcelada cadastrada. Use contas fixas com número de parcelas ou compras parceladas no Acerto.</div></div>';
+    if(!D.length)h='<div class="card"><div class="mut">Nenhuma dívida parcelada cadastrada. Use contas recorrentes com número de parcelas ou compras parceladas no Acerto.</div></div>';
     else{
       D.sort(function(a,b){return a.bal-b.bal});var t=D[0],sf=asSafe(M);
       h+=asBig("Comece por",esc(t.d),"var(--ac)","Faltam "+t.left+" parcela(s), "+f(t.bal)+" no total. Ao quitar, libera "+f(t.v)+" por mês.");
@@ -1524,14 +1524,14 @@ function asRender(){
     var sv=asSafe(M),rc=sv*0.8,mc=M.C[0].t+M.vr;
     h+=sv>0?asBig("Você pode reservar por mês",f(rc),"var(--in)","Já com 20% de folga sobre o máximo seguro de "+f(sv)+"."):asBig("Sem folga segura agora",f(0),"var(--out)","Nos próximos 3 meses, contas e gastos médios consomem toda a renda.");
     h+='<div class="card">'+asRow("Meta usual (20% da renda)",f(M.inc*0.2))+asRow("Reserva de emergência ideal (3 a 6 meses)",f(mc*3)+" a "+f(mc*6))+(rc>0?asRow("Tempo para a reserva mínima",Math.ceil(mc*3/rc)+" meses"):"")+'</div>';
-    h+=asNote("Considera o pior dos próximos 3 meses: renda − contas fixas e parcelas − gasto variável médio.");
+    h+=asNote("Considera o pior dos próximos 3 meses: renda − contas recorrentes e parcelas − gasto variável médio.");
   }else{
     h+='<div class="card"><div class="at p4"><b></b><span class="mut">Entra</span><span class="mut">Sai</span><span class="mut">Sobra</span>'+M.rows.map(function(r){return'<span style="text-transform:capitalize">'+asMs(r.m)+'</span><span class="in">'+f(r.inc)+'</span><span class="out">'+f(r.out)+'</span><b class="'+(r.bal<0?"out":"in")+'">'+f(r.bal)+'</b>'}).join("")+'</div></div>';
     var tt=M.rows.reduce(function(s,r){return s+r.bal},0),neg=M.rows.filter(function(r){return r.bal<0});
     h+=asBig("Saldo projetado em 90 dias",f(tt),tt<0?"var(--out)":"var(--in)",neg.length?"Atenção: "+neg.length+" mês(es) fecham no vermelho ("+neg.map(function(r){return mLabel(r.m).split(" ")[0]}).join(", ")+").":"Todos os meses fecham positivos.");
     var en=M.D.filter(function(d){return mDiff(curM(),d.end)<=2});
     if(en.length)h+='<div class="card"><div class="sh" style="margin-top:0">Dívidas que terminam no período</div>'+en.map(function(d){return asRow(esc(d.d),mLabel(d.end))}).join("")+'</div>';
-    h+=asNote("Estimativa: renda = maior entre a do mês e a média de 3 meses; gasto variável = média de 3 meses; contas fixas e parcelas conforme o cadastro. Não inclui imprevistos nem 13º/bônus.");
+    h+=asNote("Estimativa: renda = maior entre a do mês e a média de 3 meses; gasto variável = média de 3 meses; contas recorrentes e parcelas conforme o cadastro. Não inclui imprevistos nem 13º/bônus.");
   }
   $("asBody").innerHTML=h;
 }
@@ -1550,9 +1550,9 @@ function aiBuild(n,anon){
   L.push("");L.push("## Gastos por categoria (mês atual | média dos meses anteriores)");
   Object.keys(cats).sort(function(a,b){return(cur.by[b]||0)-(cur.by[a]||0)}).forEach(function(k){var s=0;prev.forEach(function(a){s+=a[1].by[k]||0});L.push("- "+k+": "+f(cur.by[k]||0)+" | "+(prev.length?f(s/prev.length):"n/d"))});
   L.push("");L.push("## Comprometimento no mês atual");
-  L.push("- Contas fixas: "+f(cur.fx)+"; parcelas: "+f(cur.par));
+  L.push("- Contas recorrentes: "+f(cur.fx)+"; parcelas: "+f(cur.par));
   var fl=fxs();
-  if(fl.length){L.push("");L.push("## Contas fixas/recorrentes");fl.forEach(function(x,j){var rest=x.n?" · parcelas restantes: "+Math.max(0,x.n-(x.k||0)):" · sem fim";L.push("- "+(anon?"Conta "+(j+1)+" ("+x.c+")":x.d+" ("+x.c+")")+": "+f(x.v)+"/mês, dia "+x.day+rest)})}
+  if(fl.length){L.push("");L.push("## Contas recorrentes");fl.forEach(function(x,j){var rest=x.n?" · parcelas restantes: "+Math.max(0,x.n-(x.k||0)):" · sem fim";L.push("- "+(anon?"Conta "+(j+1)+" ("+x.c+")":x.d+" ("+x.c+")")+": "+f(x.v)+"/mês, dia "+x.day+rest)})}
   try{var M=asModel();if(M.D.length){L.push("");L.push("## Dívidas parceladas (restantes)");M.D.forEach(function(d,j){L.push("- "+(anon?"Dívida "+(j+1):d.d)+": "+d.left+" parcela(s) de "+f(d.v)+", saldo "+f(d.bal)+", termina em "+d.end)})}
     L.push("");L.push("## Projeção 90 dias (estimativa do app)");M.rows.forEach(function(r){L.push("- "+r.m+": entra "+f(r.inc)+", sai "+f(r.out)+" (compromissos "+f(r.com)+"), sobra "+f(r.bal))})}catch(e){}
   if(!anon){var big=cur.list.slice().sort(function(a,b){return b.v-a.v}).slice(0,5);if(big.length){L.push("");L.push("## Maiores gastos do mês atual");big.forEach(function(x){L.push("- "+x.d+": "+f(x.v))})}}
@@ -1713,7 +1713,7 @@ function renderXt(){
   vis.forEach(function(x){
     var d=new Date(x.dt),key=ymd(x.dt);
     if(key!==last){var wd=d.toLocaleDateString("pt-BR",{weekday:"long"});h+='<div class="xd">'+wd.charAt(0).toUpperCase()+wd.slice(1)+", "+d.toLocaleDateString("pt-BR")+'</div>';last=key;first=true}
-    var tm=(d.getHours()===12&&d.getMinutes()===0)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+" \u2022 ",ty=x.fx?"Conta fixa":x.ob?"Orçamento":x.t==="in"?"Receita":"Despesa";
+    var tm=(d.getHours()===12&&d.getMinutes()===0)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+" \u2022 ",ty=x.fx?"Conta recorrente":x.ob?"Orçamento":x.t==="in"?"Receita":"Despesa";
     h+='<div class="xm'+(first?"":" n")+'">'+tm+'<b>'+ty+'</b> \u203a '+esc(x.c)+(x.nb?" · não debitado":"")+'</div><div class="xr" onclick="editTx('+x.id+')"><span class="xi'+(x.t==="in"?" in":"")+'">'+(x.t==="in"?sv(SP.inc,18):(GI[x.c]||sv(SP.tag,18)))+'</span><span class="xn">'+esc(x.d)+'</span><span class="xa'+(x.t==="in"?" in":"")+'">'+(x.t==="in"?"+ ":"- ")+fmt.format(x.v)+'</span></div>';first=false;
   });
   L.innerHTML=h;
